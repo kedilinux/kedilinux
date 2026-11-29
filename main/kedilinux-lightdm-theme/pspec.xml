@@ -1,0 +1,34 @@
+<?xml version="1.0" ?>
+<!DOCTYPE PISI SYSTEM "https://www.pisilinux.org/projeler/pisi/pisi-spec.dtd">
+<PISI>
+    <Source>
+        <Name>kedilinux-lightdm-theme</Name>
+        <Homepage>https://kedilinux.org</Homepage>
+        <Packager>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Packager>
+        <License>GPLv3</License>
+        <IsA>data</IsA>
+        <Summary>ligthdm theme for Kedi GNU/Linux</Summary>
+        <Description>lightdm theme for Kedi GNU/Linux. This is in the kedi-lxqt meta-package as well.</Description>
+        <Archive sha1sum="a0230deb6f419cfbbc2db3e8ff2294a86bdba084" type="targz">https://repo.kedilinux.org/src/kedilinux-lightdm-theme-1.tar.gz</Archive>
+        
+    </Source>
+    <Package>
+        <Name>kedilinux-lightdm-theme</Name>
+        <Files>
+            <Path fileType="data">/usr/share/backgrounds/kedi-lightdm</Path>
+            <Path fileType="data">/usr/share/lightdm/lightdm-gtk-greeter.conf.d</Path>
+        </Files>
+    </Package>
+    <History>
+        <Update release="1">
+            <Date>2026-11-29</Date>
+            <Version>1</Version>
+            <Comment>First release, for Kedi Linux</Comment>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Update>
+    </History>
+</PISI>
