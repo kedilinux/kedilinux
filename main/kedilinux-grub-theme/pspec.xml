@@ -25,6 +25,13 @@
         </Provides>
     </Package>
     <History>
+        <Update release="2">
+            <Date>2026-11-29</Date>
+            <Version>1</Version>
+            <Comment>First release, for Kedi Linux</Comment>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Update>
         <Update release="1">
             <Date>2026-11-29</Date>
             <Version>1</Version>
