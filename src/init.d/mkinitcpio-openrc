@@ -1,6 +1,6 @@
 #!/sbin/openrc-run
 
-description="Rebuild empty or missing initramfs images at shutdown"
+description="Rebuild empty, missing or module-less initramfs images at shutdown"
 
 depend() {
         need localmount
@@ -10,6 +10,11 @@ start() {
         return 0
 }
 
+has_modules() {
+        contents=$(lsinitcpio "$1" 2>/dev/null) || return 1
+        printf '%s\n' "$contents" | grep -q -E '\.ko(\.(zst|xz|gz))?$'
+}
+
 stop() {
         [ -d /run/pisilive ] && return 0
         rebuilt=0
@@ -17,16 +22,20 @@ stop() {
                 [ -f "$kernel" ] || continue
                 kver=${kernel#/boot/kernel-}
                 [ -d "/lib/modules/$kver" ] || continue
-                if [ ! -s "/boot/initramfs-$kver.img" ]; then
+                img="/boot/initramfs-$kver.img"
+                fallback="/boot/initramfs-$kver-fallback.img"
+                if [ ! -s "$img" ] || ! has_modules "$img"; then
+                        depmod -a "$kver" >/dev/null 2>&1
                         ebegin "Building initramfs for $kver"
-                        mkinitcpio -k "$kver" -c /etc/mkinitcpio.conf -g "/boot/initramfs-$kver.img" >/dev/null 2>&1
-                        eend $?
+                        mkinitcpio -k "$kver" -c /etc/mkinitcpio.conf -g "$img" >/dev/null 2>&1 && has_modules "$img"
+                        eend $? "initramfs for $kver still has no kernel modules"
                         rebuilt=1
                 fi
-                if [ -e "/boot/initramfs-$kver-fallback.img" ] && [ ! -s "/boot/initramfs-$kver-fallback.img" ]; then
+                if [ -e "$fallback" ] && { [ ! -s "$fallback" ] || ! has_modules "$fallback"; }; then
+                        depmod -a "$kver" >/dev/null 2>&1
                         ebegin "Building fallback initramfs for $kver"
-                        mkinitcpio -k "$kver" -g "/boot/initramfs-$kver-fallback.img" -S autodetect >/dev/null 2>&1
-                        eend $?
+                        mkinitcpio -k "$kver" -g "$fallback" -S autodetect >/dev/null 2>&1 && has_modules "$fallback"
+                        eend $? "fallback initramfs for $kver still has no kernel modules"
                         rebuilt=1
                 fi
         done
