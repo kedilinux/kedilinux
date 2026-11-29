@@ -13,54 +13,16 @@
         <License>GPLv2</License>
         <IsA>data</IsA>
         <PartOf>desktop.lxqt</PartOf>
-        <Summary>kedi-desktop-lxqt contains required packages for a Kedi GNU/Linux LXQt system</Summary>
-        <Description>kedi-desktop-lxqt contains required packages for a Kedi GNU/Linux system. It is automatically installed on a graphical installation, but must be install manually otherwise.</Description>
+        <Summary>kedi-desktop-lxqt contains themes for the Kedi GNU/Linux default LXQt system.</Summary>
+        <Description>kedi-desktop-lxqt contains themes for the Kedi GNU/Linux default LXQt system. It is automatically installed on a graphical installation, but must be install manually otherwise.</Description>
         <Archive sha1sum="ec2fb1ae207b2b203c0c5fac662da018d29382c7" type="targz">https://repo.kedilinux.org/src/kedi-desktop-lxqt-8.tar.gz</Archive>
     </Source>
     <Package>
         <Name>kedi-desktop-lxqt</Name>
         <RuntimeDependencies>
             <Dependency>xorg-server</Dependency>
-            <Dependency>xkeyboard-config</Dependency>
-            <Dependency>xorg-input-libinput</Dependency>
-            <Dependency>dejavu-fonts</Dependency>
-            <Dependency>elogind-openrc</Dependency>
-            <Dependency>openbox</Dependency>
-            <Dependency>obconf-qt</Dependency>
             <Dependency>lxqt-session</Dependency>
-            <Dependency>lxqt-panel</Dependency>
-            <Dependency>pcmanfm-qt</Dependency>
-            <Dependency>lxqt-runner</Dependency>
-            <Dependency>lxqt-globalkeys</Dependency>
-            <Dependency>lxqt-notificationd</Dependency>
-            <Dependency>lxqt-policykit</Dependency>
-            <Dependency>lxqt-powermanagement</Dependency>
-            <Dependency>lxqt-config</Dependency>
-            <Dependency>lxqt-qtplugin</Dependency>
-            <Dependency>lxqt-themes</Dependency>
-            <Dependency>lxqt-menu-data</Dependency>
-            <Dependency>qterminal</Dependency>
-            <Dependency>featherpad</Dependency>
-            <Dependency>lximage-qt</Dependency>
-            <Dependency>screengrab</Dependency>
-            <Dependency>lxqt-archiver</Dependency>
-            <Dependency>pipewire</Dependency>
-            <Dependency>wireplumber</Dependency>
-            <Dependency>pavucontrol-qt</Dependency>
-            <Dependency>iwd</Dependency>
-            <Dependency>iwd-openrc</Dependency>
-            <Dependency>dhcpcd-openrc</Dependency>
-            <Dependency>lightdm</Dependency>
-            <Dependency>lightdm-gtk-greeter</Dependency>
-            <Dependency>lightdm-openrc</Dependency>
-            <Dependency>lxqt-sudo</Dependency>
-            <Dependency>lxqt-about</Dependency>
-            <Dependency>lxqt-admin</Dependency>
-            <Dependency>qps</Dependency>
-            <Dependency>qlipper</Dependency>
-            <Dependency>icon-theme-hicolor</Dependency>
-            <Dependency>iwd-applet</Dependency>
-            <Dependency>alsa-utils</Dependency>
+            <Dependency>openbox</Dependency>
         </RuntimeDependencies>
         <Files>
             <Path fileType="config">/etc</Path>
@@ -76,6 +38,13 @@
         </AdditionalFiles>
     </Package>
     <History>
+        <Update release="16">
+            <Date>2026-11-29</Date>
+            <Version>8</Version>
+            <Comment>Slim down, only theme now</Comment>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Update>
         <Update release="15">
             <Date>2026-11-28</Date>
             <Version>8</Version>
