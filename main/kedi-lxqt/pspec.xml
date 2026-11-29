@@ -52,6 +52,7 @@
             <Dependency>lightdm</Dependency>
             <Dependency>lightdm-gtk-greeter</Dependency>
             <Dependency>lightdm-openrc</Dependency>
+            <Dependency>kedilinux-lightdm-theme</Dependency>
             <Dependency>lxqt-sudo</Dependency>
             <Dependency>lxqt-about</Dependency>
             <Dependency>lxqt-admin</Dependency>
