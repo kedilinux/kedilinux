@@ -1,0 +1,33 @@
+<?xml version="1.0" ?>
+<!DOCTYPE PISI SYSTEM "https://www.pisilinux.org/projeler/pisi/pisi-spec.dtd">
+<PISI>
+    <Source>
+        <Name>kedilinux-grub-theme</Name>
+        <Homepage>https://kedilinux.org</Homepage>
+        <Packager>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Packager>
+        <License>GPLv3</License>
+        <IsA>data</IsA>
+        <Summary>grub theme for Kedi GNU/Linux</Summary>
+        <Description>grub theme for Kedi GNU/Linux, from the Artix Linux grub theme (artix-grub-theme)</Description>
+        <Archive sha1sum="96b4ebe6dc797b97c765f6eb21fade371d1a79b8" type="targz">https://repo.kedilinux.org/src/kedilinux-grub-theme-1.tar.gz</Archive>
+        
+    </Source>
+    <Package>
+        <Name>kedilinux-grub-theme</Name>
+        <Files>
+            <Path fileType="data">/boot/grub/themes/kedilinux</Path>
+        </Files>
+    </Package>
+    <History>
+        <Update release="1">
+            <Date>2026-11-29</Date>
+            <Version>1</Version>
+            <Comment>First release, for Kedi Linux</Comment>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Update>
+    </History>
+</PISI>
