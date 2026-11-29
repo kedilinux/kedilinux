@@ -70,7 +70,7 @@
         <Update release="2">
             <Date>2026-11-29</Date>
             <Version>2</Version>
-            <Comment>First release</Comment>
+            <Comment>Add lightdm theme</Comment>
             <Name>Lemi Sander</Name>
             <Email>kedilinux@tuta.com</Email>
         </Update>
