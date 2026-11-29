@@ -69,7 +69,7 @@
         <Update release="1">
             <Date>2026-11-29</Date>
             <Version>1</Version>
-            <Comment>First release: the dependencies of kedi-desktop-lxqt as a separate meta package</Comment>
+            <Comment>First release</Comment>
             <Name>Lemi Sander</Name>
             <Email>kedilinux@tuta.com</Email>
         </Update>
