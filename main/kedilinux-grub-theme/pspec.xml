@@ -20,6 +20,9 @@
         <Files>
             <Path fileType="data">/boot/grub/themes/kedilinux</Path>
         </Files>
+        <Provides>
+            <COMAR script="package.py">System.Package</COMAR>
+        </Provides>
     </Package>
     <History>
         <Update release="1">
