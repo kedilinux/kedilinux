@@ -10,7 +10,6 @@ def postInstall(fromVersion, fromRelease, toVersion, toRelease):
     with open(path) as f:
         old = f.read()
     new = re.sub(r'(?m)^GRUB_DISTRIBUTOR=.*$', 'GRUB_DISTRIBUTOR="Kedi"', old)
-    new = re.sub(r'(?m)^GRUB_THEME=', '#GRUB_THEME=', new)
     if new != old:
         with open(path, "w") as f:
             f.write(new)
