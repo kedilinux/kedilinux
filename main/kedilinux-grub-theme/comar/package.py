@@ -4,6 +4,7 @@ import os
 import re
 
 THEME = "/boot/grub/themes/kedilinux/theme.txt"
+PISI_THEME = 'GRUB_THEME="/usr/share/grub/themes/pisilinux/theme.txt"'
 
 def postInstall(fromVersion, fromRelease, toVersion, toRelease):
     path = "/etc/default/grub"
@@ -11,9 +12,12 @@ def postInstall(fromVersion, fromRelease, toVersion, toRelease):
         return
     with open(path) as f:
         old = f.read()
-    if re.search(r'(?m)^GRUB_THEME=', old):
+    pisi_line = r'(?m)^' + re.escape(PISI_THEME) + r'$'
+    if re.search(pisi_line, old):
+        new = re.sub(pisi_line, 'GRUB_THEME="%s"' % THEME, old)
+    elif re.search(r'(?m)^GRUB_THEME=', old):
         return
-    if re.search(r'(?m)^#\s*GRUB_THEME=', old):
+    elif re.search(r'(?m)^#\s*GRUB_THEME=', old):
         new = re.sub(r'(?m)^#\s*GRUB_THEME=.*$', 'GRUB_THEME="%s"' % THEME, old, count=1)
     else:
         new = old.rstrip("\n") + '\nGRUB_THEME="%s"\n' % THEME
