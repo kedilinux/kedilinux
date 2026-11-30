@@ -12,7 +12,7 @@
         <IsA>service</IsA>
         <Summary>mkinitcpio-openrc is the init.d script required for mkinitcpio fix on OpenRC</Summary>
         <Description>mkinitcpio-openrc is the init.d script required for mkinitcpio fix on OpenRC. This is for the base iso of Kedi Linux</Description>
-        <Archive sha1sum="d3bf3425089f633fb06e3262ef88ff48e8521439" type="binary">https://repo.kedilinux.org/init.d/mkinitcpio-openrc</Archive>
+        <Archive sha1sum="126581a5c6aaa259d6987e13ad2981b6c97fbc96" type="binary">https://repo.kedilinux.org/init.d/mkinitcpio-openrc</Archive>
     </Source>
     <Package>
         <Name>mkinitcpio-openrc</Name>
