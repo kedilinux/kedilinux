@@ -1,0 +1,37 @@
+<?xml version="1.0" ?>
+<!DOCTYPE PISI SYSTEM "https://www.pisilinux.org/projeler/pisi/pisi-spec.dtd">
+<PISI>
+    <Source>
+        <Name>dbus-openrc</Name>
+        <Homepage>https://www.freedesktop.org/wiki/Software/dbus/</Homepage>
+        <Packager>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Packager>
+        <License>GPLv2</License>
+        <IsA>service</IsA>
+        <Icon>system-run</Icon>
+        <Summary>OpenRC Init script for wpa_supplicant</Summary>
+        <Description>dbus-openrc enables OpenRC to run wpa_supplicant at system boot, and supervise it during the session</Description>
+        <Archive sha1sum="5567dff13126a9aedc45c095e76597daeff2ac6f" type="binary">https://repo.kedilinux.org/init.d/wpa_supplicant</Archive>
+    </Source>
+    <Package>
+        <Name>dbus-openrc</Name>
+        <RuntimeDependencies>
+            <Dependency>openrc</Dependency>
+            <Dependency>wpa_supplicant</Dependency>
+        </RuntimeDependencies>
+        <Files>
+            <Path fileType="config">/etc/init.d</Path>
+        </Files>
+    </Package>
+    <History>
+        <Update release="1">
+            <Date>2026-12-01</Date>
+            <Version>2.11</Version>
+            <Comment>First release</Comment>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Update>
+    </History>
+</PISI>

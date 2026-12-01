@@ -1,0 +1,37 @@
+<?xml version="1.0" ?>
+<!DOCTYPE PISI SYSTEM "https://www.pisilinux.org/projeler/pisi/pisi-spec.dtd">
+<PISI>
+    <Source>
+        <Name>dbus-openrc</Name>
+        <Homepage>https://www.freedesktop.org/wiki/Software/dbus/</Homepage>
+        <Packager>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Packager>
+        <License>GPLv2</License>
+        <IsA>service</IsA>
+        <Icon>system-run</Icon>
+        <Summary>OpenRC Init script for acpid</Summary>
+        <Description>acpid-openrc enables OpenRC to run acpid at system boot, and supervise it during the session</Description>
+        <Archive sha1sum="18f5f07de30d66da0b0dea0225ea6f4074abf756" type="binary">https://repo.kedilinux.org/init.d/acpid</Archive>
+    </Source>
+    <Package>
+        <Name>dbus-openrc</Name>
+        <RuntimeDependencies>
+            <Dependency>openrc</Dependency>
+            <Dependency>acpid</Dependency>
+        </RuntimeDependencies>
+        <Files>
+            <Path fileType="config">/etc/init.d</Path>
+        </Files>
+    </Package>
+    <History>
+        <Update release="1">
+            <Date>2026-12-01</Date>
+            <Version>2.0.34</Version>
+            <Comment>First release</Comment>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Update>
+    </History>
+</PISI>
