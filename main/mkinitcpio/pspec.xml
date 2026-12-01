@@ -74,6 +74,13 @@
     </Package>
 
     <History>
+        <Update release="16">
+            <Date>2026-12-02</Date>
+            <Version>41</Version>
+            <Comment>Fix initramfs generation after kernel update</Comment>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Update>
         <Update release="15">
             <Date>2026-05-14</Date>
             <Version>41</Version>
