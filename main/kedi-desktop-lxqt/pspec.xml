@@ -15,7 +15,7 @@
         <PartOf>desktop.lxqt</PartOf>
         <Summary>kedi-desktop-lxqt contains themes for the Kedi GNU/Linux default LXQt system.</Summary>
         <Description>kedi-desktop-lxqt contains themes for the Kedi GNU/Linux default LXQt system. It is automatically installed on a graphical installation, but must be install manually otherwise.</Description>
-        <Archive sha1sum="e4ee6b0e596efb681ac50fbd5ba11e63089724a1" type="targz">https://repo.kedilinux.org/src/kedi-desktop-lxqt-9.tar.gz</Archive>
+        <Archive sha1sum="66833fb99f807a2a1bf24bbe1cf8d22b58490217" type="targz">https://repo.kedilinux.org/src/kedi-desktop-lxqt-10.tar.gz</Archive>
     </Source>
     <Package>
         <Name>kedi-desktop-lxqt</Name>
@@ -38,6 +38,13 @@
         </AdditionalFiles>
     </Package>
     <History>
+        <Update release="19">
+            <Date>2026-12-02</Date>
+            <Version>10</Version>
+            <Comment>Ver. bump</Comment>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Update>
         <Update release="18">
             <Date>2026-12-02</Date>
             <Version>9</Version>
