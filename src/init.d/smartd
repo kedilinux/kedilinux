@@ -1,0 +1,21 @@
+#!/sbin/openrc-run
+# Copyright 2026 Lemi Sander
+# Licensed under the GNU General Public License, version 2.
+
+description="S.M.A.R.T. disk monitoring daemon"
+command=/usr/bin/smartd
+command_args="--pidfile=/run/smartd.pid ${smartd_opts}"
+pidfile=/run/smartd.pid
+
+extra_started_commands="reload"
+
+depend() {
+        need localmount
+        after bootmisc
+}
+
+reload() {
+        ebegin "Reloading smartd configuration"
+        start-stop-daemon --signal HUP --pidfile "${pidfile}"
+        eend $?
+}
