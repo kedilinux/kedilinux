@@ -4,10 +4,10 @@
 
 extra_started_commands="reload"
 
-exportfs=/usr/bin/exportfs
-  mountd=/usr/bin/rpc.mountd
-    nfsd=/usr/bin/rpc.nfsd
-smnotify=/usr/bin/sm-notify
+exportfs=/usr/sbin/exportfs
+  mountd=/usr/sbin/rpc.mountd
+    nfsd=/usr/sbin/rpc.nfsd
+smnotify=/usr/sbin/sm-notify
 
 depend() {
 	local myneed=""

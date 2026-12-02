@@ -18,8 +18,7 @@ rc_ulimit="${DOCKER_ULIMIT:--c unlimited -n 1048576 -u unlimited}"
 retry="${DOCKER_RETRY:-TERM/60/KILL/10}"
 
 depend() {
-	need containerd
-	use net dns
+	use containerd net dns
 }
 
 start_pre() {

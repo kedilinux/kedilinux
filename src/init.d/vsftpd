@@ -6,19 +6,14 @@ VSFTPD_NAME=${SVCNAME##*.}
 VSFTPD_PID="/run/vsftpd.pid"
 VSFTPD_CONF_DEFAULT="/etc/vsftpd.conf"
 VSFTPD_CONF=${VSFTPD_CONF:-${VSFTPD_CONF_DEFAULT}}
-VSFTPD_EXEC=${VSFTPD_EXEC:-/usr/bin/vsftpd}
+VSFTPD_EXEC=${VSFTPD_EXEC:-/usr/sbin/vsftpd}
 
 supervisor=supervise-daemon
 pidfile="${VSFTPD_PID}"
-command=vsftpd
+command="${VSFTPD_EXEC}"
 command_args="${VSFTPD_CONF}"
 
 depend() {
 	need net
 	use dns logger
-}
-
-start_pre() {
-	VSFTPD_CONF="${VSFTPD_CONF}" \
-		/usr/lib/vsftpd-checkconfig.sh || return 1
 }

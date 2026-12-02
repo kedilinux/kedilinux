@@ -90,7 +90,7 @@ start() {
 	local pidfile="$(get_var pid-file-name /run/dhcp/${SVCNAME}.pid)"
 
 	ebegin "Starting ${chroot:+chrooted }${SVCNAME}"
-	start-stop-daemon --start --exec /usr/bin/dhcpd \
+	start-stop-daemon --start --exec /usr/sbin/dhcpd \
 		--pidfile "${chroot}/${pidfile}" \
 		-- ${DHCPD_OPTS} -q -pf "${pidfile}" -lf "${leasefile}" \
 		-user dhcp -group dhcp \
@@ -105,7 +105,7 @@ stop() {
 	[ -z "${chroot}" ] && chroot="$(get_options chroot)"
 
 	ebegin "Stopping ${chroot:+chrooted }${SVCNAME}"
-	start-stop-daemon --stop --exec /usr/bin/dhcpd \
+	start-stop-daemon --stop --exec /usr/sbin/dhcpd \
 		--pidfile "${chroot}/$(get_options pidfile)"
 	res=$?
 

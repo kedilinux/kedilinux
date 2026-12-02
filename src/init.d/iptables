@@ -14,7 +14,7 @@ case ${iptables_name} in
 	*) iptables_name="iptables" ;;
 esac
 
-iptables_bin="/usr/bin/${iptables_name}"
+iptables_bin="/sbin/${iptables_name}"
 case ${iptables_name} in
 	iptables)  iptables_proc="/proc/net/ip_tables_names"
 	           iptables_save=${IPTABLES_SAVE};;

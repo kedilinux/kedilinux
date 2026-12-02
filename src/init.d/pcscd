@@ -6,9 +6,9 @@
 name="PC/SC Daemon"
 
 supervisor=supervise-daemon
-command=/usr/bin/pcscd
+command=/usr/sbin/pcscd
 command_args="${EXTRA_OPTS} -f"
-command_user="${PCSCD_USER}:${PCSCD_GROUP}"
+command_user="${PCSCD_USER:-root}:${PCSCD_GROUP:-root}"
 
 depend() {
     need localmount

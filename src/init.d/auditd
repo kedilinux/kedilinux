@@ -10,7 +10,7 @@ description_reload_auditd='Reload daemon configuration'
 
 name='auditd'
 pidfile='/run/auditd.pid'
-command='/usr/bin/auditd'
+command='/usr/sbin/auditd'
 
 start_auditd() {
 	# Env handling taken from the upstream init script

@@ -16,16 +16,17 @@ configtest() {
 }
 
 checkconfd() {
-	PIDFILE="${PIDFILE:-/run/httpd/httpd.pid}"
+	PIDFILE="${PIDFILE:-/run/apache2.pid}"
+	HTTPD="${HTTPD:-/usr/sbin/apache2}"
 	TIMEOUT=${TIMEOUT:-10}
 
-	SERVERROOT="${SERVERROOT:-/usr/lib/httpd}"
+	SERVERROOT="${SERVERROOT:-/usr/lib/apache2}"
 	if [ ! -d ${SERVERROOT} ]; then
 		eerror "SERVERROOT does not exist: ${SERVERROOT}"
 		return 1
 	fi
 
-	CONFIGFILE="${CONFIGFILE:-/etc/httpd/conf/httpd.conf}"
+	CONFIGFILE="${CONFIGFILE:-/etc/apache2/httpd.conf}"
 	[ "${CONFIGFILE#/}" = "${CONFIGFILE}" ] && CONFIGFILE="${SERVERROOT}/${CONFIGFILE}"
 	if [ ! -r "${CONFIGFILE}" ]; then
 		eerror "Unable to read configuration file: ${CONFIGFILE}"
@@ -56,7 +57,7 @@ start() {
 	checkconfig || return 1
 	checkpath --directory $(dirname $PIDFILE)
 
-	[ -f /var/log/httpd/ssl_scache ] && rm /var/log/httpd/ssl_scache
+	[ -f /var/log/apache2/ssl_scache ] && rm /var/log/apache2/ssl_scache
 
 	ebegin "Starting ${SVCNAME}"
 	start-stop-daemon --start \

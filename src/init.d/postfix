@@ -38,20 +38,20 @@ start() {
 		eend 1 "${CONF_DIR} does not exist"
 		return 1
 	fi
-	/usr/bin/postfix ${CONF_PARAM} start >/dev/null 2>&1
+	/usr/sbin/postfix ${CONF_PARAM} start >/dev/null 2>&1
 	eend $?
 }
 
 stop() {
 	ebegin "Stopping postfix ${CONF_MESSAGE}"
-	/usr/bin/postfix ${CONF_PARAM} stop >/dev/null 2>&1
+	/usr/sbin/postfix ${CONF_PARAM} stop >/dev/null 2>&1
 	eend
 }
 
 status() {
 	local _retval
 	einfon ""
-	/usr/bin/postfix ${CONF_PARAM} status
+	/usr/sbin/postfix ${CONF_PARAM} status
 	_retval=$?
 	if [ x${_retval} = 'x0' ]; then
 		mark_service_started "${SVCNAME}"
@@ -64,7 +64,7 @@ status() {
 
 reload() {
 	ebegin "Reloading postfix ${CONF_MESSAGE}"
-	/usr/bin/postfix ${CONF_PARAM} reload >/dev/null 2>&1
+	/usr/sbin/postfix ${CONF_PARAM} reload >/dev/null 2>&1
 	eend $?
 }
 
@@ -74,12 +74,12 @@ abort() {
 	if service_started "${SVCNAME}"; then
 		mark_service_stopped "${SVCNAME}"
 	fi
-	/usr/bin/postfix ${CONF_PARAM} abort >/dev/null 2>&1
+	/usr/sbin/postfix ${CONF_PARAM} abort >/dev/null 2>&1
 	eend $?
 }
 
 flush() {
 	ebegin "Flushing postfix ${CONF_MESSAGE}"
-	/usr/bin/postfix ${CONF_PARAM} flush >/dev/null 2>&1
+	/usr/sbin/postfix ${CONF_PARAM} flush >/dev/null 2>&1
 	eend $?
 }

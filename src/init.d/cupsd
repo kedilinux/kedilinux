@@ -3,14 +3,15 @@
 
 supervisor="supervise-daemon"
 description="The Common Unix Printing System daemon"
-command="/usr/bin/cupsd"
+command="/usr/sbin/cupsd"
 command_args="-f -c /etc/cups/cupsd.conf -s /etc/cups/cups-files.conf"
 #pidfile="/run/cupsd.pid"
 #start_stop_daemon_args="-b -m --pidfile ${pidfile}"
 
 depend() {
 	use net
-	need dbus avahi-daemon
+	need dbus
+	use avahi-daemon
 	before nfs
 	after logger
 }
