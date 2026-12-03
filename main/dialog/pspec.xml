@@ -13,9 +13,9 @@
         <Summary>Dialog TUI runner</Summary>
         <Description>Dialog TUI runner. This is the Dialog TUI for sh scripts, giving shell scripts a graphical interface.</Description>
         <Archive sha1sum="c1df0ca2def4a3fd36264ff3300be6125812a5b8" type="targz">https://invisible-island.net/datafiles/release/dialog.tar.gz</Archive>
-        <BuildDependecies>
-            <Dependency>ncurses</Dependency>
-        </BuildDependecies>
+        <BuildDependencies>
+            <Dependency>ncurses-devel</Dependency>
+        </BuildDependencies>
     </Source>
     <Package>
         <Name>dialog</Name>
