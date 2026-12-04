@@ -2,26 +2,26 @@
 <!DOCTYPE PISI SYSTEM "https://www.pisilinux.org/projeler/pisi/pisi-spec.dtd">
 <PISI>
     <Source>
-        <Name>nginx-openrc</Name>
-        <Homepage>https://nginx.org/</Homepage>
+        <Name>nginx-openrc</Name> <!--Service script in src + "openrc", dbus becomes "dbus-openrc"-->
+        <Homepage>https://nginx.org/</Homepage> <!--Homepage of the original programme-->
         <Packager>
-            <Name>Lemi Sander</Name>
+            <Name>Lemi Sander</Name> <!--Packager, you can put your name and email here-->
             <Email>kedilinux@tuta.com</Email>
         </Packager>
-        <License>GPLv2</License>
+        <License>GPLv2</License> <!--Whatever license the script uses, usually GPLv2-->
         <IsA>service</IsA>
-        <Summary>nginx service script for OpenRC</Summary>
-        <Description>This enables the nginx service daemon to run at system boot.</Description>
-        <Archive sha1sum="1ce115f836e5eec4f6f7b6e533d04515b109a9ed" type="binary">https://repo.kedilinux.org/init.d/nginx</Archive>
+        <Summary>nginx service script for OpenRC</Summary> <!--Short summary-->
+        <Description>This enables the nginx service daemon to run at system boot.</Description> <!--Longer description-->
+        <Archive sha1sum="1ce115f836e5eec4f6f7b6e533d04515b109a9ed" type="binary">https://repo.kedilinux.org/init.d/nginx</Archive> <!--Every script is on the repo. sha1sum </path/to/> for the SHA1-->
     </Source>
     <Package>
-        <Name>nginx-openrc</Name>
+        <Name>nginx-openrc</Name> <!--The name again-->
         <RuntimeDependencies>
-            <Dependency>nginx</Dependency>
-            <Dependency>openrc</Dependency>
+            <Dependency>nginx</Dependency> <!--Whatever the original programme was. For example, dbus-openrc will depend on dbus, apache-openrc will depend on apache/httpd-->
+            <Dependency>openrc</Dependency> <!--Always openrc dependency for init.d scripts, so Pisi users dont accidentally build this and get a stray file in /etc/init.d-->
         </RuntimeDependencies>
         <Files>
-            <Path fileType="executable">/etc/init.d</Path>
+            <Path fileType="config">/etc/init.d</Path> <!--You dont have to change this line for init.d scripts-->
         </Files>
     </Package>
     <History>
