@@ -2,8 +2,8 @@
 <!DOCTYPE PISI SYSTEM "https://www.pisilinux.org/projeler/pisi/pisi-spec.dtd">
 <PISI>
     <Source>
-        <Name>dbus-openrc</Name>
-        <Homepage>https://www.freedesktop.org/wiki/Software/dbus/</Homepage>
+        <Name>bluez-openrc</Name>
+        <Homepage>https://bluez.github.io/</Homepage>
         <Packager>
             <Name>Lemi Sander</Name>
             <Email>kedilinux@tuta.com</Email>
@@ -16,7 +16,7 @@
         <Archive sha1sum="21f50bb8e43b4e748b9497bd5595f753d8a7d792" type="binary">https://repo.kedilinux.org/init.d/bluetoothd</Archive>
     </Source>
     <Package>
-        <Name>dbus-openrc</Name>
+        <Name>bluez-openrc</Name>
         <RuntimeDependencies>
             <Dependency>openrc</Dependency>
             <Dependency>bluez</Dependency>
@@ -26,6 +26,13 @@
         </Files>
     </Package>
     <History>
+        <Update release="3">
+            <Date>2026-12-04</Date>
+            <Version>5.88</Version>
+            <Comment>Fix bluez spec</Comment>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Update>
         <Update release="2">
             <Date>2026-12-04</Date>
             <Version>5.88</Version>
