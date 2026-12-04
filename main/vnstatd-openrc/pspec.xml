@@ -23,7 +23,11 @@
         </RuntimeDependencies>
         <Files>
             <Path fileType="config">/etc/init.d</Path>
+            <Path fileType="config">/etc/conf.d</Path>
         </Files>
+        <AdditionalFiles>
+            <AdditionalFile owner="root" permission="0644" target="/etc/conf.d/vnstatd">vnstatd</AdditionalFile>
+        </AdditionalFiles>
     </Package>
     <History>
         <Update release="1">
