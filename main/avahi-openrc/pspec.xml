@@ -1,0 +1,37 @@
+<?xml version="1.0" ?>
+<!DOCTYPE PISI SYSTEM "https://www.pisilinux.org/projeler/pisi/pisi-spec.dtd">
+<PISI>
+    <Source>
+        <Name>avahi-openrc</Name>
+        <Homepage>https://avahi.org/</Homepage>
+        <Packager>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Packager>
+        <License>GPLv2</License>
+        <IsA>service</IsA>
+        <Summary>avahi service scripts for OpenRC</Summary>
+        <Description>This enables the avahi-daemon and avahi-dnsconfd services to run at system boot.</Description>
+        <Archive sha1sum="27a19e1e07874ce01938f847dba8293fbe08a3ff" type="binary">https://repo.kedilinux.org/init.d/avahi-daemon</Archive>
+        <Archive sha1sum="d8c7e39c8bc927074b83fbdb0c99214f74006aa9" type="binary">https://repo.kedilinux.org/init.d/avahi-dnsconfd</Archive>
+    </Source>
+    <Package>
+        <Name>avahi-openrc</Name>
+        <RuntimeDependencies>
+            <Dependency>avahi</Dependency>
+            <Dependency>openrc</Dependency>
+        </RuntimeDependencies>
+        <Files>
+            <Path fileType="config">/etc/init.d</Path>
+        </Files>
+    </Package>
+    <History>
+        <Update release="1">
+            <Date>2026-12-05</Date>
+            <Version>0.7</Version>
+            <Comment>First release</Comment>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Update>
+    </History>
+</PISI>
