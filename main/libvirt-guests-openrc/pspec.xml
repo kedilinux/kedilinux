@@ -1,0 +1,37 @@
+<?xml version="1.0" ?>
+<!DOCTYPE PISI SYSTEM "https://www.pisilinux.org/projeler/pisi/pisi-spec.dtd">
+<PISI>
+    <Source>
+        <Name>libvirt-guests-openrc</Name>
+        <Homepage>http://www.libvirt.org/</Homepage>
+        <Packager>
+            <Name>Xavi</Name>
+            <Email>x10zxc13@gmail.com</Email>
+        </Packager>
+        <License>GPLv2</License>
+        <IsA>service</IsA>
+        <Icon>system-run</Icon>
+        <Summary>OpenRC Init script for libvirt guests</Summary>
+        <Description>libvirt-guests-openrc starts and cleanly suspends or shuts down libvirt virtual machines at boot and shutdown</Description>
+        <Archive sha1sum="6ce1a9d4904da82460ba3975c702c02073236830" type="binary">https://repo.kedilinux.org/init.d/libvirt-guests</Archive>
+    </Source>
+    <Package>
+        <Name>libvirt-guests-openrc</Name>
+        <RuntimeDependencies>
+            <Dependency>openrc</Dependency>
+            <Dependency>libvirt</Dependency>
+        </RuntimeDependencies>
+        <Files>
+            <Path fileType="config">/etc/init.d</Path>
+        </Files>
+    </Package>
+    <History>
+        <Update release="1">
+            <Date>2026-12-04</Date>
+            <Version>12.9.0</Version>
+            <Comment>First release</Comment>
+            <Name>Xavi</Name>
+            <Email>x10zxc13@gmail.com</Email>
+        </Update>
+    </History>
+</PISI>

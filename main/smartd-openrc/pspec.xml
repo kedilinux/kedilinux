@@ -1,0 +1,37 @@
+<?xml version="1.0" ?>
+<!DOCTYPE PISI SYSTEM "https://www.pisilinux.org/projeler/pisi/pisi-spec.dtd">
+<PISI>
+    <Source>
+        <Name>smartd-openrc</Name>
+        <Homepage>http://smartmontools.sourceforge.net/</Homepage>
+        <Packager>
+            <Name>Xavi</Name>
+            <Email>x10zxc13@gmail.com</Email>
+        </Packager>
+        <License>GPLv2</License>
+        <IsA>service</IsA>
+        <Icon>system-run</Icon>
+        <Summary>OpenRC Init script for the smartd disk monitor</Summary>
+        <Description>smartd-openrc starts smartd at system boot</Description>
+        <Archive sha1sum="2b9a0dcfa9f6de1c8bed296c5856b1bd55a1f557" type="binary">https://repo.kedilinux.org/init.d/smartd</Archive>
+    </Source>
+    <Package>
+        <Name>smartd-openrc</Name>
+        <RuntimeDependencies>
+            <Dependency>openrc</Dependency>
+            <Dependency>smartmontools</Dependency>
+        </RuntimeDependencies>
+        <Files>
+            <Path fileType="config">/etc/init.d</Path>
+        </Files>
+    </Package>
+    <History>
+        <Update release="1">
+            <Date>2026-12-04</Date>
+            <Version>7.5</Version>
+            <Comment>First release</Comment>
+            <Name>Xavi</Name>
+            <Email>x10zxc13@gmail.com</Email>
+        </Update>
+    </History>
+</PISI>

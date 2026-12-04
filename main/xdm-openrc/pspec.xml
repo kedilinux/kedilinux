@@ -1,0 +1,37 @@
+<?xml version="1.0" ?>
+<!DOCTYPE PISI SYSTEM "https://www.pisilinux.org/projeler/pisi/pisi-spec.dtd">
+<PISI>
+    <Source>
+        <Name>xdm-openrc</Name>
+        <Homepage>http://www.x.org</Homepage>
+        <Packager>
+            <Name>Xavi</Name>
+            <Email>x10zxc13@gmail.com</Email>
+        </Packager>
+        <License>GPLv2</License>
+        <IsA>service</IsA>
+        <Icon>system-run</Icon>
+        <Summary>OpenRC Init script for the X display manager</Summary>
+        <Description>xdm-openrc starts xdm at system boot</Description>
+        <Archive sha1sum="78605d9a051fe8034b899bd032eb74d67b2ecb55" type="binary">https://repo.kedilinux.org/init.d/xdm</Archive>
+    </Source>
+    <Package>
+        <Name>xdm-openrc</Name>
+        <RuntimeDependencies>
+            <Dependency>openrc</Dependency>
+            <Dependency>xdm</Dependency>
+        </RuntimeDependencies>
+        <Files>
+            <Path fileType="config">/etc/init.d</Path>
+        </Files>
+    </Package>
+    <History>
+        <Update release="1">
+            <Date>2026-12-04</Date>
+            <Version>1.1.11</Version>
+            <Comment>First release</Comment>
+            <Name>Xavi</Name>
+            <Email>x10zxc13@gmail.com</Email>
+        </Update>
+    </History>
+</PISI>

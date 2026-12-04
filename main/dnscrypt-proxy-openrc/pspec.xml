@@ -1,0 +1,37 @@
+<?xml version="1.0" ?>
+<!DOCTYPE PISI SYSTEM "https://www.pisilinux.org/projeler/pisi/pisi-spec.dtd">
+<PISI>
+    <Source>
+        <Name>dnscrypt-proxy-openrc</Name>
+        <Homepage>https://github.com/DNSCrypt/dnscrypt-proxy</Homepage>
+        <Packager>
+            <Name>Xavi</Name>
+            <Email>x10zxc13@gmail.com</Email>
+        </Packager>
+        <License>GPLv2</License>
+        <IsA>service</IsA>
+        <Icon>system-run</Icon>
+        <Summary>OpenRC Init script for dnscrypt-proxy</Summary>
+        <Description>dnscrypt-proxy-openrc starts dnscrypt-proxy at system boot</Description>
+        <Archive sha1sum="91f8791b3a359db87e1331de1ef6b799528c6e80" type="binary">https://repo.kedilinux.org/init.d/dnscrypt-proxy</Archive>
+    </Source>
+    <Package>
+        <Name>dnscrypt-proxy-openrc</Name>
+        <RuntimeDependencies>
+            <Dependency>openrc</Dependency>
+            <Dependency>dnscrypt-proxy</Dependency>
+        </RuntimeDependencies>
+        <Files>
+            <Path fileType="config">/etc/init.d</Path>
+        </Files>
+    </Package>
+    <History>
+        <Update release="1">
+            <Date>2026-12-04</Date>
+            <Version>2.1.13</Version>
+            <Comment>First release</Comment>
+            <Name>Xavi</Name>
+            <Email>x10zxc13@gmail.com</Email>
+        </Update>
+    </History>
+</PISI>

@@ -1,0 +1,37 @@
+<?xml version="1.0" ?>
+<!DOCTYPE PISI SYSTEM "https://www.pisilinux.org/projeler/pisi/pisi-spec.dtd">
+<PISI>
+    <Source>
+        <Name>vsftpd-openrc</Name>
+        <Homepage>http://vsftpd.beasts.org/</Homepage>
+        <Packager>
+            <Name>Xavi</Name>
+            <Email>x10zxc13@gmail.com</Email>
+        </Packager>
+        <License>GPLv2</License>
+        <IsA>service</IsA>
+        <Icon>system-run</Icon>
+        <Summary>OpenRC Init script for vsftpd</Summary>
+        <Description>vsftpd-openrc starts the vsftpd FTP server at system boot</Description>
+        <Archive sha1sum="b489f3f1d61d5f0faf4e4455d1e03e1b24d8e209" type="binary">https://repo.kedilinux.org/init.d/vsftpd</Archive>
+    </Source>
+    <Package>
+        <Name>vsftpd-openrc</Name>
+        <RuntimeDependencies>
+            <Dependency>openrc</Dependency>
+            <Dependency>vsftpd</Dependency>
+        </RuntimeDependencies>
+        <Files>
+            <Path fileType="config">/etc/init.d</Path>
+        </Files>
+    </Package>
+    <History>
+        <Update release="1">
+            <Date>2026-12-04</Date>
+            <Version>3.0.3</Version>
+            <Comment>First release</Comment>
+            <Name>Xavi</Name>
+            <Email>x10zxc13@gmail.com</Email>
+        </Update>
+    </History>
+</PISI>

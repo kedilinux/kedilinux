@@ -1,0 +1,38 @@
+<?xml version="1.0" ?>
+<!DOCTYPE PISI SYSTEM "https://www.pisilinux.org/projeler/pisi/pisi-spec.dtd">
+<PISI>
+    <Source>
+        <Name>nfs-openrc</Name>
+        <Homepage>https://nfs.sourceforge.net</Homepage>
+        <Packager>
+            <Name>Xavi</Name>
+            <Email>x10zxc13@gmail.com</Email>
+        </Packager>
+        <License>GPLv2</License>
+        <IsA>service</IsA>
+        <Icon>system-run</Icon>
+        <Summary>OpenRC Init script for the NFS server</Summary>
+        <Description>nfs-openrc starts the NFS server services at system boot</Description>
+        <Archive sha1sum="b7b541e8b84768428b49e49ed701ebb4ea51e74b" type="binary">https://repo.kedilinux.org/init.d/nfs</Archive>
+    </Source>
+    <Package>
+        <Name>nfs-openrc</Name>
+        <RuntimeDependencies>
+            <Dependency>openrc</Dependency>
+            <Dependency>nfs-utils</Dependency>
+            <Dependency>rpcbind</Dependency>
+        </RuntimeDependencies>
+        <Files>
+            <Path fileType="config">/etc/init.d</Path>
+        </Files>
+    </Package>
+    <History>
+        <Update release="1">
+            <Date>2026-12-04</Date>
+            <Version>2.8.5</Version>
+            <Comment>First release</Comment>
+            <Name>Xavi</Name>
+            <Email>x10zxc13@gmail.com</Email>
+        </Update>
+    </History>
+</PISI>

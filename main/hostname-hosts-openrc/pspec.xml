@@ -1,0 +1,36 @@
+<?xml version="1.0" ?>
+<!DOCTYPE PISI SYSTEM "https://www.pisilinux.org/projeler/pisi/pisi-spec.dtd">
+<PISI>
+    <Source>
+        <Name>hostname-hosts-openrc</Name>
+        <Homepage>https://kedilinux.org</Homepage>
+        <Packager>
+            <Name>Xavi</Name>
+            <Email>x10zxc13@gmail.com</Email>
+        </Packager>
+        <License>GPLv3</License>
+        <IsA>service</IsA>
+        <Icon>system-run</Icon>
+        <Summary>OpenRC Init script for /etc/hosts fixup</Summary>
+        <Description>hostname-hosts-openrc rewrites /etc/hosts at boot so it matches the current hostname</Description>
+        <Archive sha1sum="372603a28c807a0629b3873ba9d3b0800961ddd6" type="binary">https://repo.kedilinux.org/init.d/hostname-hosts</Archive>
+    </Source>
+    <Package>
+        <Name>hostname-hosts-openrc</Name>
+        <RuntimeDependencies>
+            <Dependency>openrc</Dependency>
+        </RuntimeDependencies>
+        <Files>
+            <Path fileType="config">/etc/init.d</Path>
+        </Files>
+    </Package>
+    <History>
+        <Update release="1">
+            <Date>2026-12-04</Date>
+            <Version>1</Version>
+            <Comment>First release</Comment>
+            <Name>Xavi</Name>
+            <Email>x10zxc13@gmail.com</Email>
+        </Update>
+    </History>
+</PISI>
