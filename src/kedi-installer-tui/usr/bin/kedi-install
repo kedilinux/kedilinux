@@ -1,0 +1,5 @@
+if [ -d /sys/firmware/efi ]; then
+    exec kedi-it-uefi
+else
+    exec kedi-it-bios
+fi
