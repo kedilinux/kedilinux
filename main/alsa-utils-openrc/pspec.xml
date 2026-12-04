@@ -16,7 +16,7 @@
     </Source>
     <Package>
         <Name>alsa-utils-openrc</Name>
-        <RuntimDependencies>
+        <RuntimeDependencies>
             <Dependency>alsa-utils</Dependency>
             <Dependency>openrc</Dependency>
         </RuntimeDependencies>
