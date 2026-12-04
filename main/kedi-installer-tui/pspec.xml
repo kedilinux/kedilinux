@@ -1,0 +1,35 @@
+<?xml version="1.0" ?>
+<!DOCTYPE PISI SYSTEM "https://www.pisilinux.org/projeler/pisi/pisi-spec.dtd">
+<PISI>
+    <Source>
+        <Name>kedi-installer-tui</Name>
+        <Homepage>https://kedilinux.org</Homepage>
+        <Packager>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Packager>
+        <License>GPLv3</License>
+        <IsA>app:console</IsA>
+        <Summary>TUI installer for Kedi GNU/Linux</Summary>
+        <Description>TUI Void Linux-style installation script for Kedi GNU/Linux IceWM</Description>
+        <Archive sha1sum="66243067dd13db25b9529ba77de2eb21656c2dcf" type="binary">https://repo.kedilinux.org/src/kedi-installer-tui/kedi-install</Archive>
+    </Source>
+    <Package>
+        <Name>kedi-installer-tui</Name>
+        <RuntimeDependencies>
+            <Dependency>dialog</Dependency>
+        </RuntimeDependencies>
+        <Files>
+            <Path fileType="executable">/usr/bin</Path>
+        </Files>
+    </Package>
+    <History>
+        <Update release="1">
+            <Date>2026-12-04</Date>
+            <Version>1</Version>
+            <Comment>First release</Comment>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Update>
+    </History>
+</PISI>
