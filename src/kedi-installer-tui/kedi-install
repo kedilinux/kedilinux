@@ -102,7 +102,9 @@ if [ "$uefi" = y ]; then
                 chroot /mnt grub2-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=Kedi
                 chroot /mnt grub2-install --target=x86_64-efi --efi-directory=/boot/efi --removable
                 chroot /mnt grub2-mkconfig -o /boot/grub2/grub.cfg
-                chroot /mnt rc-update add lightdm default
+                if [ -f /mnt/etc/init.d/lightdm ]; then
+                    chroot /mnt rc-update add lightdm default
+                fi
                 umount -R /mnt
                 dialog --msgbox "Installation finished. You can reboot into your Kedi GNU/Linux system now. (reboot)" 0 0
             else
@@ -168,7 +170,9 @@ if [ "$uefi" = y ]; then
                 dialog --infobox "Making initramfs. Please wait, as this may take a minute." 0 0
                 chroot /mnt mkinitcpio -P
                 dialog --msgbox "Run os-prober and grub/grub2-mkconfig on your existing Linux system in order to add a Kedi GNU/Linux entry to GRUB." 0 0
-                chroot /mnt rc-update add lightdm default
+                if [ -f /mnt/etc/init.d/lightdm ]; then
+                    chroot /mnt rc-update add lightdm default
+                fi
                 umount -R /mnt
                 sleep 0.5
                 dialog --msgbox "Installation finished. You can now reboot to your new Kedi Linux system." 0 0
@@ -249,7 +253,9 @@ if [ "$uefi" = y ]; then
                     chroot /mnt grub2-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=Kedi
                     echo "GRUB_DISABLE_OS_PROBER=false" >> /mnt/etc/default/grub
                     chroot /mnt grub2-mkconfig -o /boot/grub2/grub.cfg
-                    chroot /mnt rc-update add lightdm default
+                    if [ -f /mnt/etc/init.d/lightdm ]; then
+                        chroot /mnt rc-update add lightdm default
+                    fi
                     umount -R /mnt
                     dialog --msgbox "Installation finished. You can reboot into your Kedi GNU/Linux system now. (reboot)" 0 0
                 else
@@ -342,7 +348,9 @@ else
                 chroot /mnt mkinitcpio -P
                 chroot /mnt grub2-install --target=i386-pc /dev/$drv
                 chroot /mnt grub2-mkconfig -o /boot/grub2/grub.cfg
-                chroot /mnt rc-update add lightdm default
+                if [ -f /mnt/etc/init.d/lightdm ]; then
+                    chroot /mnt rc-update add lightdm default
+                fi
                 umount -R /mnt
                 dialog --msgbox "Installation finished. You can reboot into your Kedi GNU/Linux system now. (reboot)" 0 0
             else
@@ -408,7 +416,9 @@ else
                 dialog --infobox "Making initramfs. Please wait, as this may take a minute." 0 0
                 chroot /mnt mkinitcpio -P
                 dialog --msgbox "Run os-prober and grub/grub2-mkconfig on your existing Linux system in order to add a Kedi GNU/Linux entry to GRUB." 0 0
-                chroot /mnt rc-update add lightdm default
+                if [ -f /mnt/etc/init.d/lightdm ]; then
+                    chroot /mnt rc-update add lightdm default
+                fi
                 umount -R /mnt
                 sleep 0.5
                 dialog --msgbox "Installation finished. You can now reboot to your new Kedi Linux system." 0 0
@@ -475,7 +485,9 @@ else
                     chroot /mnt grub2-install --target=i386-pc /dev/"$disk"
                     echo "GRUB_DISABLE_OS_PROBER=false" >> /mnt/etc/default/grub
                     chroot /mnt grub2-mkconfig -o /boot/grub2/grub.cfg
-                    chroot /mnt rc-update add lightdm default
+                    if [ -f /mnt/etc/init.d/lightdm ]; then
+                        chroot /mnt rc-update add lightdm default
+                    fi
                     umount -R /mnt
                     dialog --msgbox "Installation finished. You can reboot into your Kedi GNU/Linux system now. (reboot)" 0 0
                 else
