@@ -2,7 +2,7 @@
 <!DOCTYPE PISI SYSTEM "https://www.pisilinux.org/projeler/pisi/pisi-spec.dtd">
 <PISI>
     <Source>
-        <Name>dbus-openrc</Name>
+        <Name>acpid-openrc</Name>
         <Homepage>https://www.freedesktop.org/wiki/Software/dbus/</Homepage>
         <Packager>
             <Name>Lemi Sander</Name>
@@ -16,7 +16,7 @@
         <Archive sha1sum="18f5f07de30d66da0b0dea0225ea6f4074abf756" type="binary">https://repo.kedilinux.org/init.d/acpid</Archive>
     </Source>
     <Package>
-        <Name>dbus-openrc</Name>
+        <Name>acpid-openrc</Name>
         <RuntimeDependencies>
             <Dependency>openrc</Dependency>
             <Dependency>acpid</Dependency>
@@ -26,6 +26,13 @@
         </Files>
     </Package>
     <History>
+        <Update release="2">
+            <Date>2026-12-04</Date>
+            <Version>2.0.34</Version>
+            <Comment>Fix name</Comment>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Update>
         <Update release="1">
             <Date>2026-12-01</Date>
             <Version>2.0.34</Version>
