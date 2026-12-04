@@ -1,0 +1,36 @@
+<?xml version="1.0" ?>
+<!DOCTYPE PISI SYSTEM "https://www.pisilinux.org/projeler/pisi/pisi-spec.dtd">
+<PISI>
+    <Source>
+        <Name>alsa-utils-openrc</Name>
+        <Homepage>https://github.com/alsa-project/alsa-utils</Homepage>
+        <Packager>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Packager>
+        <License>GPLv2</License>
+        <IsA>service</IsA>
+        <Summary>OpenRC init.d service script for alsa-utils</Summary>
+        <Description>Init.d service script required to run alsa-utils audio service at system boot</Description>
+        <Archive sha1sum="254c78954ebd72766bb4a7bbcb8d33626330f0b2" type="binary">https://repo.kedilinux.org/init.d/alsasound</Archive>
+    </Source>
+    <Package>
+        <Name>alsa-utils-openrc</Name>
+        <RuntimDependencies>
+            <Dependency>alsa-utils</Dependency>
+            <Dependency>openrc</Dependency>
+        </RuntimeDependencies>
+        <Files>
+            <Path fileType="config">/etc/init.d</Path>
+        </Files>
+    </Package>
+    <History>
+        <Update release="1">
+            <Date>2026-12-04</Date>
+            <Version>1</Version>
+            <Comment>First release</Comment>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Update>
+    </History>
+</PISI>
