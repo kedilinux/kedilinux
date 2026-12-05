@@ -1,2 +1,2 @@
-prog "Terminal" utilities-terminal lxterminal
+prog "Terminal" utilities-terminal lxterminal --geometry=120x35
 prog "Web browser" web-browser xdg-open about:blank

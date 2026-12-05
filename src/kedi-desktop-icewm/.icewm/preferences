@@ -16,6 +16,6 @@ TaskBarShowNetStatus=1
 TaskBarShowMailboxStatus=1
 TaskBarShowClock=1
 TaskBarClockLeds=0
-TerminalCommand="lxterminal"
+TerminalCommand="lxterminal --geometry=120x35"
 IconPath="/usr/share/icons/Papirus-Dark:/usr/share/icons/Papirus:/usr/share/icons/hicolor"
 ColorClockText="rgb:FF/FF/FF"

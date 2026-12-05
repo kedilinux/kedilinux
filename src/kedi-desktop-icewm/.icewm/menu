@@ -1,5 +1,5 @@
 prog "App Select" gnome-searchtool app-select
-prog "Terminal" utilities-terminal lxterminal
+prog "Terminal" utilities-terminal lxterminal --geometry=120x35
 prog "Web Browser" web-browser xdg-open about:blank
 prog "Editor" accessories-text-editor mousepad
 separator
