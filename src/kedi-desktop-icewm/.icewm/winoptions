@@ -1,0 +1,8 @@
+# app-select as a start-menu popup, above the bottom-left of the taskbar.
+# Class from: wmctrl -lx  ->  app-select.App-select
+# Geometry: 640x480 window, x=+0 (left edge), y=-25 (taskbar is 25 px tall).
+app-select.App-select.geometry: 640x480+0-25
+app-select.App-select.dTitleBar: 0
+app-select.App-select.dBorder: 0
+app-select.App-select.ignoreTaskBar: 1
+app-select.App-select.layer: OnTop

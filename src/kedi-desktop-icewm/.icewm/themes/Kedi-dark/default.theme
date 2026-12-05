@@ -1,0 +1,32 @@
+ThemeDescription="Kedi-dark"
+Look=flat
+BorderSizeX=1
+BorderSizeY=1
+DlgBorderSizeX=1
+DlgBorderSizeY=1
+TitleBarHeight=30
+TitleBarJustify=50
+TitleButtonsLeft="s"
+TitleButtonsRight="imx"
+ShowMenuButtonIcon=1
+
+ColorActiveTitleBar="#1e1e1e"
+ColorNormalTitleBar="#3c3c3c"
+ColorActiveTitleBarText="#ffffff"
+ColorNormalTitleBarText="#9a9a9a"
+ColorActiveBorder="#1e1e1e"
+ColorNormalBorder="#3c3c3c"
+ColorActiveButton="#1e1e1e"
+ColorNormalButton="#3c3c3c"
+
+TitleFontNameXft="DejaVu Sans:size=10:bold"
+
+TaskBarClockLeds=0
+ColorClock="#2b2b2b"
+ColorClockText="#ffffff"
+
+# Taskbar: minimized / other-workspace windows
+ColorMinimizedTaskBarApp="#1e1e1e"
+ColorMinimizedTaskBarAppText="#5a5a5a"
+ColorInvisibleTaskBarApp="#1e1e1e"
+ColorInvisibleTaskBarAppText="#5a5a5a"
