@@ -1,10 +1,10 @@
 # Kedi-dark
 SmallIconSize=24
+ShowLogoutMenu=0
 TaskBarShowShowDesktopButton=0
 TaskBarShowWindowListMenu=0
 TaskBarAtTop=0
-Win95Keys=0
-TaskBarShowStartMenu=0
+TaskBarShowStartMenu=1
 TaskBarShowWorkspaces=1
 WorkspaceNames=" 1 ", " 2 ", " 3 ", " 4 "
 TaskBarShowWindows=1
@@ -16,5 +16,5 @@ TaskBarShowMailboxStatus=1
 TaskBarShowClock=1
 TaskBarClockLeds=0
 TerminalCommand="lxterminal"
-IconPath="/usr/share/icons/Papirus-Dark:/usr/share/icons/hicolor"
+IconPath="/usr/share/icons/Papirus-Dark:/usr/share/icons/Papirus:/usr/share/icons/hicolor"
 ColorClockText="rgb:FF/FF/FF"

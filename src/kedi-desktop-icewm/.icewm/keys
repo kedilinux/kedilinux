@@ -1,1 +1,2 @@
-key "Super_L" sh -c "icesh if -class 'app-select.App-select' then close else runonce app-select"
+key "Ctrl+Space" sh -c "icesh if -class 'app-select.App-select' then activate else runonce app-select"
+key "Alt+F2" app-select

@@ -1,0 +1,11 @@
+prog "App Select" gnome-searchtool app-select
+prog "Terminal" utilities-terminal lxterminal
+prog "Web Browser" web-browser xdg-open about:blank
+prog "Editor" accessories-text-editor mousepad
+separator
+menu "Logout" system-log-out {
+    prog "Log out" system-log-out icesh logout
+    prog "Suspend" system-suspend icesh suspend
+    prog "Reboot" system-reboot icesh reboot
+    prog "Shut down" system-shutdown icesh shutdown
+}

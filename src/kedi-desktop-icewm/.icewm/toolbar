@@ -1,3 +1,2 @@
-prog "Apps" kedi-start sh -c "icesh if -class 'app-select.App-select' then close else runonce app-select"
 prog "Terminal" utilities-terminal lxterminal
 prog "Web browser" web-browser xdg-open about:blank
