@@ -21,6 +21,6 @@ def build():
 def install():
     mesontools.install()
     pisitools.rename("/usr/bin/iwd-applet", "iwd-applet-xembed")
-    pisitools.remove("/usr/share/applications/org.iwdapplet.IwdApplet.desktop")
-    pisitools.removeDir("/etc/xdg")
+    pisitools.removeDir("/usr/share/applications")
+    pisitools.removeDir("/etc")
     pisitools.dodoc("README.md", "LICENSE")
