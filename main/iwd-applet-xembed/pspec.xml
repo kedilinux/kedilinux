@@ -33,6 +33,13 @@
         </Files>
     </Package>
     <History>
+	<Update release="2">
+            <Date>2026-12-06</Date>
+            <Version>0.2.2</Version>
+            <Comment>Rebuild</Comment>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Update>
         <Update release="1">
             <Date>2026-12-06</Date>
             <Version>0.2.2</Version>
