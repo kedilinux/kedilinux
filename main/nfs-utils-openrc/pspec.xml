@@ -2,7 +2,7 @@
 <!DOCTYPE PISI SYSTEM "https://www.pisilinux.org/projeler/pisi/pisi-spec.dtd">
 <PISI>
     <Source>
-        <Name>nfs-openrc</Name>
+        <Name>nfs-utils-openrc</Name>
         <Homepage>https://nfs.sourceforge.net</Homepage>
         <Packager>
             <Name>Xavi</Name>
@@ -16,7 +16,7 @@
         <Archive sha1sum="b7b541e8b84768428b49e49ed701ebb4ea51e74b" type="binary">https://repo.kedilinux.org/init.d/nfs</Archive>
     </Source>
     <Package>
-        <Name>nfs-openrc</Name>
+        <Name>nfs-utils-openrc</Name>
         <RuntimeDependencies>
             <Dependency>openrc</Dependency>
             <Dependency>nfs-utils</Dependency>
@@ -27,6 +27,13 @@
         </Files>
     </Package>
     <History>
+        <Update release="2">
+            <Date>2026-12-05</Date>
+            <Version>2.8.5</Version>
+            <Comment>Rename to nfs-utils-openrc</Comment>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Update>
         <Update release="1">
             <Date>2026-12-04</Date>
             <Version>2.8.5</Version>

@@ -2,7 +2,7 @@
 <!DOCTYPE PISI SYSTEM "https://www.pisilinux.org/projeler/pisi/pisi-spec.dtd">
 <PISI>
     <Source>
-        <Name>smb-openrc</Name>
+        <Name>samba-openrc</Name>
         <Homepage>http://www.samba.org</Homepage>
         <Packager>
             <Name>Xavi</Name>
@@ -16,7 +16,7 @@
         <Archive sha1sum="7edbfed65dc334c6334b6eaa7ecd684ef38969fb" type="binary">https://repo.kedilinux.org/init.d/smb</Archive>
     </Source>
     <Package>
-        <Name>smb-openrc</Name>
+        <Name>samba-openrc</Name>
         <RuntimeDependencies>
             <Dependency>openrc</Dependency>
             <Dependency>samba</Dependency>
@@ -26,6 +26,13 @@
         </Files>
     </Package>
     <History>
+        <Update release="2">
+            <Date>2026-12-06</Date>
+            <Version>4.25.0</Version>
+            <Comment>Rename to samba-openrc</Comment>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Update>
         <Update release="1">
             <Date>2026-12-04</Date>
             <Version>4.25.0</Version>
