@@ -1,5 +1,6 @@
 # Kedi-dark
 SmallIconSize=24
+ConsiderSizeHintsMaximized=0
 ShowLogoutMenu=0
 TaskBarShowShowDesktopButton=0
 TaskBarShowWindowListMenu=0
