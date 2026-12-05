@@ -1,4 +1,4 @@
 src/kedi-desktop-lxqt/usr/share/themes/** linguist-vendored
 src/init.d/** linguist-vendored
 main/*/files/** linguist-vendored
-main/src/kedi-installer-tui/** linguist-vendored
+src/kedi-installer-tui/** linguist-vendored
