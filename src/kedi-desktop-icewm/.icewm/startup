@@ -1,0 +1,3 @@
+#!/bin/sh
+volumeicon &
+env GTK_THEME=Kedi-dark iwd-applet-xembed &
