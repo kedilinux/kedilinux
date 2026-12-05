@@ -2,8 +2,8 @@
 <!DOCTYPE PISI SYSTEM "https://www.pisilinux.org/projeler/pisi/pisi-spec.dtd">
 <PISI>
     <Source>
-        <Name>vnstatd-openrc</Name>
-        <Homepage>https://humdi.net/vnstat/</Homepage>
+        <Name>smartmontools-openrc</Name>
+        <Homepage>http://smartmontools.sourceforge.net/</Homepage>
         <Packager>
             <Name>Xavi</Name>
             <Email>x10zxc13@gmail.com</Email>
@@ -11,31 +11,35 @@
         <License>GPLv2</License>
         <IsA>service</IsA>
         <Icon>system-run</Icon>
-        <Summary>OpenRC Init script for the vnStat daemon</Summary>
-        <Description>vnstatd-openrc starts vnstatd at system boot</Description>
-        <Archive sha1sum="cb4d607492a6322425b213c7cbc3621baf76cd7d" type="binary">https://repo.kedilinux.org/init.d/vnstatd</Archive>
+        <Summary>OpenRC Init script for the smartd disk monitor</Summary>
+        <Description>smartd-openrc starts smartd at system boot</Description>
+        <Archive sha1sum="2b9a0dcfa9f6de1c8bed296c5856b1bd55a1f557" type="binary">https://repo.kedilinux.org/init.d/smartd</Archive>
     </Source>
     <Package>
-        <Name>vnstatd-openrc</Name>
+        <Name>smartmontools-openrc</Name>
         <RuntimeDependencies>
             <Dependency>openrc</Dependency>
-            <Dependency>vnstat</Dependency>
+            <Dependency>smartmontools</Dependency>
         </RuntimeDependencies>
         <Files>
             <Path fileType="config">/etc/init.d</Path>
-            <Path fileType="config">/etc/conf.d</Path>
         </Files>
-        <AdditionalFiles>
-            <AdditionalFile owner="root" permission="0644" target="/etc/conf.d/vnstatd">vnstatd</AdditionalFile>
-        </AdditionalFiles>
     </Package>
     <History>
+        <Update release="2">
+            <Date>2026-12-05</Date>
+            <Version>7.5</Version>
+            <Comment>Rename</Comment>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Update>
         <Update release="1">
             <Date>2026-12-04</Date>
-            <Version>2.10</Version>
+            <Version>7.5</Version>
             <Comment>First release</Comment>
             <Name>Xavi</Name>
             <Email>x10zxc13@gmail.com</Email>
         </Update>
     </History>
 </PISI>
+

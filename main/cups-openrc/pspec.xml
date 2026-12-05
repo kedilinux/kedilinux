@@ -2,8 +2,8 @@
 <!DOCTYPE PISI SYSTEM "https://www.pisilinux.org/projeler/pisi/pisi-spec.dtd">
 <PISI>
     <Source>
-        <Name>named-openrc</Name>
-        <Homepage>https://www.isc.org/software/bind/</Homepage>
+        <Name>cups-openrc</Name>
+        <Homepage>https://www.cups.org/</Homepage>
         <Packager>
             <Name>Xavi</Name>
             <Email>x10zxc13@gmail.com</Email>
@@ -11,24 +11,31 @@
         <License>GPLv2</License>
         <IsA>service</IsA>
         <Icon>system-run</Icon>
-        <Summary>OpenRC Init script for the BIND name server</Summary>
-        <Description>named-openrc starts named at system boot</Description>
-        <Archive sha1sum="e5f146ac95362e3d447a38c2b4d9da2677fc694a" type="binary">https://repo.kedilinux.org/init.d/named</Archive>
+        <Summary>OpenRC Init script for the CUPS printing daemon</Summary>
+        <Description>cupsd-openrc starts cupsd at system boot</Description>
+        <Archive sha1sum="d7c3bd4a0784041d80fb0260a2f207342c72aadb" type="binary">https://repo.kedilinux.org/init.d/cupsd</Archive>
     </Source>
     <Package>
-        <Name>named-openrc</Name>
+        <Name>cups-openrc</Name>
         <RuntimeDependencies>
             <Dependency>openrc</Dependency>
-            <Dependency>bind</Dependency>
+            <Dependency>cups</Dependency>
         </RuntimeDependencies>
         <Files>
             <Path fileType="config">/etc/init.d</Path>
         </Files>
     </Package>
     <History>
+        <Update release="2">
+            <Date>2026-12-05</Date>
+            <Version>2.4.19</Version>
+            <Comment>Rename</Comment>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Update>
         <Update release="1">
             <Date>2026-12-04</Date>
-            <Version>9.20.30</Version>
+            <Version>2.4.19</Version>
             <Comment>First release</Comment>
             <Name>Xavi</Name>
             <Email>x10zxc13@gmail.com</Email>

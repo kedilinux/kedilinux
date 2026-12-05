@@ -2,8 +2,8 @@
 <!DOCTYPE PISI SYSTEM "https://www.pisilinux.org/projeler/pisi/pisi-spec.dtd">
 <PISI>
     <Source>
-        <Name>pcscd-openrc</Name>
-        <Homepage>https://pcsclite.apdu.fr/</Homepage>
+        <Name>libvirt-openrc</Name>
+        <Homepage>http://www.libvirt.org/</Homepage>
         <Packager>
             <Name>Xavi</Name>
             <Email>x10zxc13@gmail.com</Email>
@@ -11,24 +11,31 @@
         <License>GPLv2</License>
         <IsA>service</IsA>
         <Icon>system-run</Icon>
-        <Summary>OpenRC Init script for the PC/SC smart card daemon</Summary>
-        <Description>pcscd-openrc starts pcscd at system boot</Description>
-        <Archive sha1sum="b543264e07881bffd3c7f8a30995e4292ab04d5c" type="binary">https://repo.kedilinux.org/init.d/pcscd</Archive>
+        <Summary>OpenRC Init script for the libvirt daemon</Summary>
+        <Description>libvirtd-openrc starts libvirtd at system boot</Description>
+        <Archive sha1sum="801c1a5d57e3cc14db3d733b67e35c9be39aba2f" type="binary">https://repo.kedilinux.org/init.d/libvirtd</Archive>
     </Source>
     <Package>
-        <Name>pcscd-openrc</Name>
+        <Name>libvirt-openrc</Name>
         <RuntimeDependencies>
             <Dependency>openrc</Dependency>
-            <Dependency>pcsc-lite</Dependency>
+            <Dependency>libvirt</Dependency>
         </RuntimeDependencies>
         <Files>
             <Path fileType="config">/etc/init.d</Path>
         </Files>
     </Package>
     <History>
+        <Update release="2">
+            <Date>2026-12-05</Date>
+            <Version>12.9.0</Version>
+            <Comment>Rename</Comment>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Update>
         <Update release="1">
             <Date>2026-12-04</Date>
-            <Version>2.5.4</Version>
+            <Version>12.9.0</Version>
             <Comment>First release</Comment>
             <Name>Xavi</Name>
             <Email>x10zxc13@gmail.com</Email>
