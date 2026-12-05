@@ -25,13 +25,10 @@
         <RuntimeDependencies>
             <Dependency>iwd</Dependency>
             <Dependency>libnotify</Dependency>
-            <Dependency>libdbusmenu-glib</Dependency>
             <Dependency>gtk3</Dependency>
         </RuntimeDependencies>
         <Files>
             <Path fileType="executable">/usr/bin</Path>
-            <Path fileType="data">/usr/share/applications</Path>
-            <Path fileType="config">/etc/autostart</Path>
             <Path fileType="doc">/usr/share/doc</Path>
         </Files>
     </Package>

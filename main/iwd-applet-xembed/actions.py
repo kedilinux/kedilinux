@@ -20,7 +20,7 @@ def build():
 
 def install():
     mesontools.install()
-    pisitools.domove("/etc/xdg/autostart/org.iwdapplet.IwdApplet.desktop", "/etc/autostart")
+    pisitools.rename("/usr/bin/iwd-applet", "iwd-applet-xembed")
+    pisitools.remove("/usr/share/applications/org.iwdapplet.IwdApplet.desktop")
     pisitools.removeDir("/etc/xdg")
     pisitools.dodoc("README.md", "LICENSE")
-    pisitools.dosed("%s/etc/autostart/org.iwdapplet.IwdApplet.desktop" % get.installDIR(), "^Exec=.*", "Exec=env GTK_THEME=Kedi-dark iwd-applet")
