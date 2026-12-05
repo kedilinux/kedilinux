@@ -1,196 +1,56 @@
 #!/bin/sh
 #
 # Licensed under the GNU General Public License, version 3.
+# See https://www.gnu.org/licenses/gpl-3.0.en.html
 #
 #   ^ ^
 #  =   =   Kedi GNU/Linux
 #
-# kedi-installer: installs Kedi GNU/Linux for a UEFI or BIOS system. 
+# Bilingual TUI Void-style installer for Kedi GNU/Linux. 
 # This is preinstalled on IceWM ISOs, but must be installed manually for base or LXQt ISOs otherwise.
+# This works on both Base and IceWM ISOs, as it detects if lightdm is already copied to the selected drive,
+# and adds it to the default runlevel if it is.
+# There may be some improvements to this script in the future, such as automatic disk detection or 
+# automatic partitioning with fdisk if the user selects to replace the disk.
 
 if [ -d /sys/firmware/efi ]; then
     uefi=y
 else
     uefi=n
 fi
-if [ "$uefi" = y ]; then
-    lk=$(dialog --stdout --inputbox "Enter your keyboard layout:" 0 0) || exit 1
-    if loadkeys $lk; then
-        dialog --msgbox "Done. Next, partition your disk with cfdisk. On UEFI devices, make a 512M EFI System partition, as well as a root partition.\n\nUnless you partition so as to not install GNU GRUB and dual-boot, this will erase your disk. Please back up important files.\n\nIf you are dual booting with another linux system, do not make an EFI partition. If you are dualbooting with windows, do so." 0 0
-        if dialog --yesno "Will you be dual-booting alongside another operating system?" 0 0; then
-            dual=y
+
+lang=$(dialog --stdout --menu "Select language / Dil seçin" 0 0 2 \
+    en "English" \
+    tr "Türkçe") || exit 1
+
+if [ "$lang" = "en" ]; then
+    if [ "$uefi" = y ]; then
+        lk=$(dialog --stdout --inputbox "Enter your keyboard layout:" 0 0) || exit 1
+        if loadkeys $lk; then
+            dialog --msgbox "Done. Next, partition your disk with cfdisk. On UEFI devices, make a 512M EFI System partition, as well as a root partition.\n\nUnless you partition so as to not install GNU GRUB and dual-boot, this will erase your disk. Please back up important files.\n\nIf you are dual booting with another linux system, do not make an EFI partition. If you are dualbooting with windows, do so." 0 0
+            if dialog --yesno "Will you be dual-booting alongside another operating system?" 0 0; then
+                dual=y
+            else
+                dual=n
+            fi
+            if [ "$dual" = y ]; then
+                grub=$(dialog --stdout --menu "Are you dual booting with another Linux system, or an operating system which isnt Linux?" 0 0 2 1 "Another Linux system" 2 "Windows or another non-Linux system") || exit 1
+                dialog --infobox "Entering cfdisk now.." 0 0
+                sleep 1
+            fi
         else
-            dual=n
+            dialog --msgbox "Invalid. Enter 'us' for a standard English keyboard" 0 0
+            exit 1
         fi
-        if [ "$dual" = y ]; then
-            grub=$(dialog --stdout --menu "Are you dual booting with another Linux system, or an operating system which isnt Linux?" 0 0 2 1 "Another Linux system" 2 "Windows or another non-Linux system") || exit 1
-            dialog --infobox "Entering cfdisk now.." 0 0
-            sleep 1
-        fi
-    else
-        dialog --msgbox "Invalid. Enter 'us' for a standard English keyboard" 0 0
-        exit 1
-    fi
-    sleep 2
-    if [ "$dual" = n ]; then
-        if cfdisk; then
-            drv=$(dialog --stdout --inputbox "Enter the drive you will install Kedi GNU/Linux onto. It should be something like 'sda': " 0 0) || exit 1
-            case "$drv" in *[0-9]) pp=p ;; *) pp= ;; esac
-                if [ "$(lsblk -dno TYPE /dev/"$drv" 2>/dev/null)" = disk ]; then
-                    mkfs.vfat -F 32 /dev/"$drv$pp"1
-                    mkfs.ext4 -L kedi /dev/"$drv$pp"2
-                    mount /dev/"$drv$pp"2 /mnt
-                    sleep 1
-                    dialog --infobox "Copying the Kedi GNU/Linux live system to selected storage device. This may take a minute." 0 0
-                    cp -ax /run/pisilive/sfs/. /mnt/
-                    dialog --infobox "Creating boot directory" 0 0
-                    if mkdir -p /mnt/boot/efi; then
-                    dialog --infobox "Created boot directory." 0 0
-                    fi
-                    dialog --infobox "Mounting boot filesystem" 0 0
-                    if mount /dev/"$drv$pp"1 /mnt/boot/efi; then
-                        dialog --infobox "Done" 0 0
-                    fi
-                    dialog --infobox "Attempting to chroot into installed system." 0 0
-                    sleep 1
-                    if for d in dev proc sys run; do mount --rbind /$d /mnt/$d; done; then
-                        echo "UUID=$(blkid -s UUID -o value /dev/"$drv$pp"2)  /          ext4  defaults    0 1" >> /mnt/etc/fstab
-                        echo "UUID=$(blkid -s UUID -o value /dev/"$drv$pp"1)  /boot/efi  vfat  umask=0077  0 2" >> /mnt/etc/fstab
-                    else
-                        dialog --msgbox "An error occurred. Exiting" 0 0
-                        exit 1
-                    fi
-                    dialog --infobox "Removing live parts. If this gives an error, that means the component didnt exist in the first place. Thats fine." 0 0
-                    chroot /mnt rm -f /etc/conf.d/agetty.tty1
-                    chroot /mnt userdel -r kedi
-                    chroot /mnt rm -f /etc/mkinitcpio-live.conf /boot/initrd.live /usr/lib/initcpio/install/pisilive /usr/lib/initcpio/hooks/pisilive
-                    dialog --infobox "Done." 0 0
-                    host=$(dialog --stdout --inputbox "What should this device be called? Enter the hostname:" 0 0) || exit 1
-                    echo $host > /mnt/etc/hostname
-                    time=$(dialog --stdout --inputbox "What is your timezone? Enter something like 'Europe/Istanbul':" 0 0) || exit 1
-                    until [ -f /mnt/usr/share/zoneinfo/"$time" ]; do
-                        time=$(dialog --stdout --inputbox "That timezone does not exist. Enter something like 'Europe/Istanbul':" 0 0) || exit 1
-                    done
-                    ln -sf /usr/share/zoneinfo/$time /mnt/etc/localtime
-                    dialog --msgbox "Now, enter the root password:" 0 0
-                    clear
-                    until chroot /mnt passwd; do
-                        dialog --msgbox "The passwords did not match. Try again." 0 0
-                        clear
-                    done
-                    user=$(dialog --stdout --inputbox "Create a user. What should this user be called?:" 0 0) || exit 1
-                    if chroot /mnt useradd -m -G wheel,users,audio,video -s /bin/bash $user; then
-                        dialog --msgbox "Enter the password for this user." 0 0
-                        clear
-                        until chroot /mnt passwd $user; do
-                            dialog --msgbox "The passwords did not match. Try again." 0 0
-                            clear
-                        done
-                    else
-                        dialog --msgbox "Invalid username" 0 0
-                        exit 1
-                    fi
-                    dialog --infobox "Setting keymap" 0 0
-                    sed -i "s/^keymap=.*/keymap=\"$lk\"/" /mnt/etc/conf.d/keymaps
-                else
-                    dialog --msgbox "No storage device as '$drv' Try again" 0 0
-                    sleep 1
-                    exit 1
-                fi
-                dialog --infobox "Making initramfs and installing bootloader onto system if selected. Please wait, as this may take a minute." 0 0
-                chroot /mnt mkinitcpio -P
-                chroot /mnt grub2-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=Kedi
-                chroot /mnt grub2-install --target=x86_64-efi --efi-directory=/boot/efi --removable
-                chroot /mnt grub2-mkconfig -o /boot/grub2/grub.cfg
-                if [ -f /mnt/etc/init.d/lightdm ]; then
-                    chroot /mnt rc-update add lightdm default
-                fi
-                umount -R /mnt
-                dialog --msgbox "Installation finished. You can reboot into your Kedi GNU/Linux system now. (reboot)" 0 0
-            else
-                dialog --msgbox "An error occurred in cfdisk. Try again" 0 0
-                sleep 2
-                exit 1
-        fi
-    fi
-    if [ "$grub" = 1 ]; then
-        if cfdisk; then
-            root=$(dialog --stdout --inputbox "Enter the partition you made for Kedi (e.g. sda5, or nvme0n1p5):" 0 0) || exit 1
-                if [ "$(lsblk -dno TYPE /dev/"$root" 2>/dev/null)" = part ]; then
-                    mkfs.ext4 -L kedi /dev/"$root"
-                    mount /dev/"$root" /mnt
-                    sleep 1
-                    dialog --infobox "Copying the Kedi GNU/Linux live system to selected storage device. This may take a minute." 0 0
-                    cp -ax /run/pisilive/sfs/. /mnt/
-                    dialog --infobox "Attempting to chroot into installed system." 0 0
-                    sleep 1
-                    if for d in dev proc sys run; do mount --rbind /$d /mnt/$d; done; then
-                        echo "UUID=$(blkid -s UUID -o value /dev/"$root")  /          ext4  defaults    0 1" >> /mnt/etc/fstab
-                    else
-                        dialog --msgbox "An error occurred. Exiting" 0 0
-                        exit 1
-                    fi
-                    dialog --infobox "Removing live parts. If this gives an error, that means the component didnt exist in the first place. Thats fine." 0 0
-                    chroot /mnt rm -f /etc/conf.d/agetty.tty1
-                    chroot /mnt userdel -r kedi
-                    chroot /mnt rm -f /etc/mkinitcpio-live.conf /boot/initrd.live /usr/lib/initcpio/install/pisilive /usr/lib/initcpio/hooks/pisilive
-                    dialog --infobox "Done." 0 0
-                    host=$(dialog --stdout --inputbox "What should this device be called? Enter the hostname:" 0 0) || exit 1
-                    echo $host > /mnt/etc/hostname
-                    time=$(dialog --stdout --inputbox "What is your timezone? Enter something like 'Europe/Istanbul':" 0 0) || exit 1
-                    until [ -f /mnt/usr/share/zoneinfo/"$time" ]; do
-                        time=$(dialog --stdout --inputbox "That timezone does not exist. Enter something like 'Europe/Istanbul':" 0 0) || exit 1
-                    done
-                    ln -sf /usr/share/zoneinfo/$time /mnt/etc/localtime
-                    dialog --msgbox "Now, enter the root password:" 0 0
-                    clear
-                    until chroot /mnt passwd; do
-                        dialog --msgbox "The passwords did not match. Try again." 0 0
-                        clear
-                    done
-                    user=$(dialog --stdout --inputbox "Create a user. What should this user be called?:" 0 0) || exit 1
-                    if chroot /mnt useradd -m -G wheel,users,audio,video -s /bin/bash $user; then
-                        dialog --msgbox "Enter the password for this user." 0 0
-                        clear
-                        until chroot /mnt passwd $user; do
-                            dialog --msgbox "The passwords did not match. Try again." 0 0
-                            clear
-                        done
-                    else
-                        dialog --msgbox "Invalid username" 0 0
-                        exit 1
-                    fi
-                    dialog --infobox "Setting keymap" 0 0
-                    sed -i "s/^keymap=.*/keymap=\"$lk\"/" /mnt/etc/conf.d/keymaps
-                else
-                    dialog --msgbox "No storage device as '$root' Try again" 0 0
-                    sleep 1
-                    exit 1
-                fi
-                dialog --infobox "Making initramfs. Please wait, as this may take a minute." 0 0
-                chroot /mnt mkinitcpio -P
-                dialog --msgbox "Run os-prober and grub/grub2-mkconfig on your existing Linux system in order to add a Kedi GNU/Linux entry to GRUB." 0 0
-                if [ -f /mnt/etc/init.d/lightdm ]; then
-                    chroot /mnt rc-update add lightdm default
-                fi
-                umount -R /mnt
-                sleep 0.5
-                dialog --msgbox "Installation finished. You can now reboot to your new Kedi Linux system." 0 0
-            else
-                dialog --msgbox "An error occurred in cfdisk. Try again" 0 0
-                sleep 2
-                exit 1
-        fi
-    fi
-    if [ "$grub" = 2 ]; then
-        if cfdisk; then
-            root=$(dialog --stdout --inputbox "Enter the partition you made for Kedi (e.g. sda5, or nvme0n1p5):" 0 0) || exit 1
-            efi=$(dialog --stdout --inputbox "Enter the EFI system partition you created for Kedi, DO NOT enter the existing one: (e.g. sda1, or nvme0n1p1):" 0 0) || exit 1
-                if [ "$(lsblk -dno TYPE /dev/"$root" 2>/dev/null)" = part ]; then
-                    if [ "$(lsblk -dno TYPE /dev/"$efi" 2>/dev/null)" = part ]; then
-                        mkfs.vfat -F 32 /dev/"$efi"
-                        mkfs.ext4 -L kedi /dev/"$root"
-                        mount /dev/"$root" /mnt
+        sleep 2
+        if [ "$dual" = n ]; then
+            if cfdisk; then
+                drv=$(dialog --stdout --inputbox "Enter the drive you will install Kedi GNU/Linux onto. It should be something like 'sda': " 0 0) || exit 1
+                case "$drv" in *[0-9]) pp=p ;; *) pp= ;; esac
+                    if [ "$(lsblk -dno TYPE /dev/"$drv" 2>/dev/null)" = disk ]; then
+                        mkfs.vfat -F 32 /dev/"$drv$pp"1
+                        mkfs.ext4 -L kedi /dev/"$drv$pp"2
+                        mount /dev/"$drv$pp"2 /mnt
                         sleep 1
                         dialog --infobox "Copying the Kedi GNU/Linux live system to selected storage device. This may take a minute." 0 0
                         cp -ax /run/pisilive/sfs/. /mnt/
@@ -199,14 +59,14 @@ if [ "$uefi" = y ]; then
                         dialog --infobox "Created boot directory." 0 0
                         fi
                         dialog --infobox "Mounting boot filesystem" 0 0
-                        if mount /dev/"$efi" /mnt/boot/efi; then
+                        if mount /dev/"$drv$pp"1 /mnt/boot/efi; then
                             dialog --infobox "Done" 0 0
                         fi
                         dialog --infobox "Attempting to chroot into installed system." 0 0
                         sleep 1
                         if for d in dev proc sys run; do mount --rbind /$d /mnt/$d; done; then
-                            echo "UUID=$(blkid -s UUID -o value /dev/"$root")  /          ext4  defaults    0 1" >> /mnt/etc/fstab
-                            echo "UUID=$(blkid -s UUID -o value /dev/"$efi")  /boot/efi  vfat  umask=0077  0 2" >> /mnt/etc/fstab
+                            echo "UUID=$(blkid -s UUID -o value /dev/"$drv$pp"2)  /          ext4  defaults    0 1" >> /mnt/etc/fstab
+                            echo "UUID=$(blkid -s UUID -o value /dev/"$drv$pp"1)  /boot/efi  vfat  umask=0077  0 2" >> /mnt/etc/fstab
                         else
                             dialog --msgbox "An error occurred. Exiting" 0 0
                             exit 1
@@ -244,14 +104,14 @@ if [ "$uefi" = y ]; then
                         dialog --infobox "Setting keymap" 0 0
                         sed -i "s/^keymap=.*/keymap=\"$lk\"/" /mnt/etc/conf.d/keymaps
                     else
-                        dialog --msgbox "No partition as '$efi'" 0 0
+                        dialog --msgbox "No storage device as '$drv' Try again" 0 0
                         sleep 1
                         exit 1
                     fi
                     dialog --infobox "Making initramfs and installing bootloader onto system if selected. Please wait, as this may take a minute." 0 0
                     chroot /mnt mkinitcpio -P
                     chroot /mnt grub2-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=Kedi
-                    echo "GRUB_DISABLE_OS_PROBER=false" >> /mnt/etc/default/grub
+                    chroot /mnt grub2-install --target=x86_64-efi --efi-directory=/boot/efi --removable
                     chroot /mnt grub2-mkconfig -o /boot/grub2/grub.cfg
                     if [ -f /mnt/etc/init.d/lightdm ]; then
                         chroot /mnt rc-update add lightdm default
@@ -259,231 +119,245 @@ if [ "$uefi" = y ]; then
                     umount -R /mnt
                     dialog --msgbox "Installation finished. You can reboot into your Kedi GNU/Linux system now. (reboot)" 0 0
                 else
-                    dialog --msgbox "No partition as '$root'" 0 0
+                    dialog --msgbox "An error occurred in cfdisk. Try again" 0 0
                     sleep 2
                     exit 1
-                fi
+            fi
         fi
-    fi
-else
-    lk=$(dialog --stdout --inputbox "Enter your keyboard layout:" 0 0) || exit 1
-    if loadkeys $lk; then
-        dialog --msgbox "Done. Next, partition your disk with cfdisk. Make one DOS/MBR root partition. \n\nUnless you dual boot, this will erase your disk. Please back up important files.\n\nSince it is a BIOS system, you do not have to make an EFI System partition." 0 0
-        if dialog --yesno "Will you be dual-booting alongside another operating system?" 0 0; then
-            dual=y
-        else
-            dual=n
+        if [ "$grub" = 1 ]; then
+            if cfdisk; then
+                root=$(dialog --stdout --inputbox "Enter the partition you made for Kedi (e.g. sda5, or nvme0n1p5):" 0 0) || exit 1
+                    if [ "$(lsblk -dno TYPE /dev/"$root" 2>/dev/null)" = part ]; then
+                        mkfs.ext4 -L kedi /dev/"$root"
+                        mount /dev/"$root" /mnt
+                        sleep 1
+                        dialog --infobox "Copying the Kedi GNU/Linux live system to selected storage device. This may take a minute." 0 0
+                        cp -ax /run/pisilive/sfs/. /mnt/
+                        dialog --infobox "Attempting to chroot into installed system." 0 0
+                        sleep 1
+                        if for d in dev proc sys run; do mount --rbind /$d /mnt/$d; done; then
+                            echo "UUID=$(blkid -s UUID -o value /dev/"$root")  /          ext4  defaults    0 1" >> /mnt/etc/fstab
+                        else
+                            dialog --msgbox "An error occurred. Exiting" 0 0
+                            exit 1
+                        fi
+                        dialog --infobox "Removing live parts. If this gives an error, that means the component didnt exist in the first place. Thats fine." 0 0
+                        chroot /mnt rm -f /etc/conf.d/agetty.tty1
+                        chroot /mnt userdel -r kedi
+                        chroot /mnt rm -f /etc/mkinitcpio-live.conf /boot/initrd.live /usr/lib/initcpio/install/pisilive /usr/lib/initcpio/hooks/pisilive
+                        dialog --infobox "Done." 0 0
+                        host=$(dialog --stdout --inputbox "What should this device be called? Enter the hostname:" 0 0) || exit 1
+                        echo $host > /mnt/etc/hostname
+                        time=$(dialog --stdout --inputbox "What is your timezone? Enter something like 'Europe/Istanbul':" 0 0) || exit 1
+                        until [ -f /mnt/usr/share/zoneinfo/"$time" ]; do
+                            time=$(dialog --stdout --inputbox "That timezone does not exist. Enter something like 'Europe/Istanbul':" 0 0) || exit 1
+                        done
+                        ln -sf /usr/share/zoneinfo/$time /mnt/etc/localtime
+                        dialog --msgbox "Now, enter the root password:" 0 0
+                        clear
+                        until chroot /mnt passwd; do
+                            dialog --msgbox "The passwords did not match. Try again." 0 0
+                            clear
+                        done
+                        user=$(dialog --stdout --inputbox "Create a user. What should this user be called?:" 0 0) || exit 1
+                        if chroot /mnt useradd -m -G wheel,users,audio,video -s /bin/bash $user; then
+                            dialog --msgbox "Enter the password for this user." 0 0
+                            clear
+                            until chroot /mnt passwd $user; do
+                                dialog --msgbox "The passwords did not match. Try again." 0 0
+                                clear
+                            done
+                        else
+                            dialog --msgbox "Invalid username" 0 0
+                            exit 1
+                        fi
+                        dialog --infobox "Setting keymap" 0 0
+                        sed -i "s/^keymap=.*/keymap=\"$lk\"/" /mnt/etc/conf.d/keymaps
+                    else
+                        dialog --msgbox "No storage device as '$root' Try again" 0 0
+                        sleep 1
+                        exit 1
+                    fi
+                    dialog --infobox "Making initramfs. Please wait, as this may take a minute." 0 0
+                    chroot /mnt mkinitcpio -P
+                    dialog --msgbox "Run os-prober and grub/grub2-mkconfig on your existing Linux system in order to add a Kedi GNU/Linux entry to GRUB." 0 0
+                    if [ -f /mnt/etc/init.d/lightdm ]; then
+                        chroot /mnt rc-update add lightdm default
+                    fi
+                    umount -R /mnt
+                    sleep 0.5
+                    dialog --msgbox "Installation finished. You can now reboot to your new Kedi Linux system." 0 0
+                else
+                    dialog --msgbox "An error occurred in cfdisk. Try again" 0 0
+                    sleep 2
+                    exit 1
+            fi
         fi
-        if [ "$dual" = y ]; then
-            grub=$(dialog --stdout --menu "Are you dual booting with another Linux system, or an operating system which isnt Linux?" 0 0 2 1 "Another Linux system" 2 "Windows or another non-Linux system") || exit 1
-            dialog --infobox "Entering cfdisk now.." 0 0
-            sleep 1
-        fi
-    else
-        dialog --msgbox "Invalid. Enter 'us' for a standard English keyboard" 0 0
-        exit 1
-    fi
-    sleep 2
-    if [ "$dual" = n ]; then
-        if cfdisk; then
-            drv=$(dialog --stdout --inputbox "Enter the drive you will install Kedi GNU/Linux onto. It should be something like 'sda': " 0 0) || exit 1
-                if [ "$(lsblk -dno TYPE /dev/"$drv" 2>/dev/null)" = disk ]; then
-                    if [ "$(blkid -s PTTYPE -o value /dev/"$drv")" != dos ]; then
-                        dialog --msgbox "This disk is not partitioned as 'dos' (MBR). Run the installer again and choose 'dos' in cfdisk." 0 0
+        if [ "$grub" = 2 ]; then
+            if cfdisk; then
+                root=$(dialog --stdout --inputbox "Enter the partition you made for Kedi (e.g. sda5, or nvme0n1p5):" 0 0) || exit 1
+                efi=$(dialog --stdout --inputbox "Enter the EFI system partition you created for Kedi, DO NOT enter the existing one: (e.g. sda1, or nvme0n1p1):" 0 0) || exit 1
+                    if [ "$(lsblk -dno TYPE /dev/"$root" 2>/dev/null)" = part ]; then
+                        if [ "$(lsblk -dno TYPE /dev/"$efi" 2>/dev/null)" = part ]; then
+                            mkfs.vfat -F 32 /dev/"$efi"
+                            mkfs.ext4 -L kedi /dev/"$root"
+                            mount /dev/"$root" /mnt
+                            sleep 1
+                            dialog --infobox "Copying the Kedi GNU/Linux live system to selected storage device. This may take a minute." 0 0
+                            cp -ax /run/pisilive/sfs/. /mnt/
+                            dialog --infobox "Creating boot directory" 0 0
+                            if mkdir -p /mnt/boot/efi; then
+                            dialog --infobox "Created boot directory." 0 0
+                            fi
+                            dialog --infobox "Mounting boot filesystem" 0 0
+                            if mount /dev/"$efi" /mnt/boot/efi; then
+                                dialog --infobox "Done" 0 0
+                            fi
+                            dialog --infobox "Attempting to chroot into installed system." 0 0
+                            sleep 1
+                            if for d in dev proc sys run; do mount --rbind /$d /mnt/$d; done; then
+                                echo "UUID=$(blkid -s UUID -o value /dev/"$root")  /          ext4  defaults    0 1" >> /mnt/etc/fstab
+                                echo "UUID=$(blkid -s UUID -o value /dev/"$efi")  /boot/efi  vfat  umask=0077  0 2" >> /mnt/etc/fstab
+                            else
+                                dialog --msgbox "An error occurred. Exiting" 0 0
+                                exit 1
+                            fi
+                            dialog --infobox "Removing live parts. If this gives an error, that means the component didnt exist in the first place. Thats fine." 0 0
+                            chroot /mnt rm -f /etc/conf.d/agetty.tty1
+                            chroot /mnt userdel -r kedi
+                            chroot /mnt rm -f /etc/mkinitcpio-live.conf /boot/initrd.live /usr/lib/initcpio/install/pisilive /usr/lib/initcpio/hooks/pisilive
+                            dialog --infobox "Done." 0 0
+                            host=$(dialog --stdout --inputbox "What should this device be called? Enter the hostname:" 0 0) || exit 1
+                            echo $host > /mnt/etc/hostname
+                            time=$(dialog --stdout --inputbox "What is your timezone? Enter something like 'Europe/Istanbul':" 0 0) || exit 1
+                            until [ -f /mnt/usr/share/zoneinfo/"$time" ]; do
+                                time=$(dialog --stdout --inputbox "That timezone does not exist. Enter something like 'Europe/Istanbul':" 0 0) || exit 1
+                            done
+                            ln -sf /usr/share/zoneinfo/$time /mnt/etc/localtime
+                            dialog --msgbox "Now, enter the root password:" 0 0
+                            clear
+                            until chroot /mnt passwd; do
+                                dialog --msgbox "The passwords did not match. Try again." 0 0
+                                clear
+                            done
+                            user=$(dialog --stdout --inputbox "Create a user. What should this user be called?:" 0 0) || exit 1
+                            if chroot /mnt useradd -m -G wheel,users,audio,video -s /bin/bash $user; then
+                                dialog --msgbox "Enter the password for this user." 0 0
+                                clear
+                                until chroot /mnt passwd $user; do
+                                    dialog --msgbox "The passwords did not match. Try again." 0 0
+                                    clear
+                                done
+                            else
+                                dialog --msgbox "Invalid username" 0 0
+                                exit 1
+                            fi
+                            dialog --infobox "Setting keymap" 0 0
+                            sed -i "s/^keymap=.*/keymap=\"$lk\"/" /mnt/etc/conf.d/keymaps
+                        else
+                            dialog --msgbox "No partition as '$efi'" 0 0
+                            sleep 1
+                            exit 1
+                        fi
+                        dialog --infobox "Making initramfs and installing bootloader onto system if selected. Please wait, as this may take a minute." 0 0
+                        chroot /mnt mkinitcpio -P
+                        chroot /mnt grub2-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=Kedi
+                        echo "GRUB_DISABLE_OS_PROBER=false" >> /mnt/etc/default/grub
+                        chroot /mnt grub2-mkconfig -o /boot/grub2/grub.cfg
+                        if [ -f /mnt/etc/init.d/lightdm ]; then
+                            chroot /mnt rc-update add lightdm default
+                        fi
+                        umount -R /mnt
+                        dialog --msgbox "Installation finished. You can reboot into your Kedi GNU/Linux system now. (reboot)" 0 0
+                    else
+                        dialog --msgbox "No partition as '$root'" 0 0
                         sleep 2
                         exit 1
                     fi
-                    case "$drv" in *[0-9]) pp=p ;; *) pp= ;; esac
-                    mkfs.ext4 -L kedi /dev/"$drv$pp"1
-                    mount /dev/"$drv$pp"1 /mnt
-                    sleep 1
-                    dialog --infobox "Copying the Kedi GNU/Linux live system to selected storage device. This may take a minute." 0 0
-                    cp -ax /run/pisilive/sfs/. /mnt/
-                    dialog --infobox "Attempting to chroot into installed system." 0 0
-                    sleep 1
-                    if for d in dev proc sys run; do mount --rbind /$d /mnt/$d; done; then
-                        echo "UUID=$(blkid -s UUID -o value /dev/"$drv$pp"1)  /          ext4  defaults    0 1" >> /mnt/etc/fstab
-                    else
-                        dialog --msgbox "An error occurred. Exiting" 0 0
-                        exit 1
-                    fi
-                    dialog --infobox "Removing live parts. If this gives an error, that means the component didnt exist in the first place. Thats fine." 0 0
-                    chroot /mnt rm -f /etc/conf.d/agetty.tty1
-                    chroot /mnt userdel -r kedi
-                    chroot /mnt rm -f /etc/mkinitcpio-live.conf /boot/initrd.live /usr/lib/initcpio/install/pisilive /usr/lib/initcpio/hooks/pisilive
-                    dialog --infobox "Done." 0 0
-                    host=$(dialog --stdout --inputbox "What should this device be called? Enter the hostname:" 0 0) || exit 1
-                    echo $host > /mnt/etc/hostname
-                    time=$(dialog --stdout --inputbox "What is your timezone? Enter something like 'Europe/Istanbul':" 0 0) || exit 1
-                    until [ -f /mnt/usr/share/zoneinfo/"$time" ]; do
-                        time=$(dialog --stdout --inputbox "That timezone does not exist. Enter something like 'Europe/Istanbul':" 0 0) || exit 1
-                    done
-                    ln -sf /usr/share/zoneinfo/$time /mnt/etc/localtime
-                    dialog --msgbox "Now, enter the root password:" 0 0
-                    clear
-                    until chroot /mnt passwd; do
-                        dialog --msgbox "The passwords did not match. Try again." 0 0
+            fi
+        fi
+    else
+        lk=$(dialog --stdout --inputbox "Enter your keyboard layout:" 0 0) || exit 1
+        if loadkeys $lk; then
+            dialog --msgbox "Done. Next, partition your disk with cfdisk. Make one DOS/MBR root partition. \n\nUnless you dual boot, this will erase your disk. Please back up important files.\n\nSince it is a BIOS system, you do not have to make an EFI System partition." 0 0
+            if dialog --yesno "Will you be dual-booting alongside another operating system?" 0 0; then
+                dual=y
+            else
+                dual=n
+            fi
+            if [ "$dual" = y ]; then
+                grub=$(dialog --stdout --menu "Are you dual booting with another Linux system, or an operating system which isnt Linux?" 0 0 2 1 "Another Linux system" 2 "Windows or another non-Linux system") || exit 1
+                dialog --infobox "Entering cfdisk now.." 0 0
+                sleep 1
+            fi
+        else
+            dialog --msgbox "Invalid. Enter 'us' for a standard English keyboard" 0 0
+            exit 1
+        fi
+        sleep 2
+        if [ "$dual" = n ]; then
+            if cfdisk; then
+                drv=$(dialog --stdout --inputbox "Enter the drive you will install Kedi GNU/Linux onto. It should be something like 'sda': " 0 0) || exit 1
+                    if [ "$(lsblk -dno TYPE /dev/"$drv" 2>/dev/null)" = disk ]; then
+                        if [ "$(blkid -s PTTYPE -o value /dev/"$drv")" != dos ]; then
+                            dialog --msgbox "This disk is not partitioned as 'dos' (MBR). Run the installer again and choose 'dos' in cfdisk." 0 0
+                            sleep 2
+                            exit 1
+                        fi
+                        case "$drv" in *[0-9]) pp=p ;; *) pp= ;; esac
+                        mkfs.ext4 -L kedi /dev/"$drv$pp"1
+                        mount /dev/"$drv$pp"1 /mnt
+                        sleep 1
+                        dialog --infobox "Copying the Kedi GNU/Linux live system to selected storage device. This may take a minute." 0 0
+                        cp -ax /run/pisilive/sfs/. /mnt/
+                        dialog --infobox "Attempting to chroot into installed system." 0 0
+                        sleep 1
+                        if for d in dev proc sys run; do mount --rbind /$d /mnt/$d; done; then
+                            echo "UUID=$(blkid -s UUID -o value /dev/"$drv$pp"1)  /          ext4  defaults    0 1" >> /mnt/etc/fstab
+                        else
+                            dialog --msgbox "An error occurred. Exiting" 0 0
+                            exit 1
+                        fi
+                        dialog --infobox "Removing live parts. If this gives an error, that means the component didnt exist in the first place. Thats fine." 0 0
+                        chroot /mnt rm -f /etc/conf.d/agetty.tty1
+                        chroot /mnt userdel -r kedi
+                        chroot /mnt rm -f /etc/mkinitcpio-live.conf /boot/initrd.live /usr/lib/initcpio/install/pisilive /usr/lib/initcpio/hooks/pisilive
+                        dialog --infobox "Done." 0 0
+                        host=$(dialog --stdout --inputbox "What should this device be called? Enter the hostname:" 0 0) || exit 1
+                        echo $host > /mnt/etc/hostname
+                        time=$(dialog --stdout --inputbox "What is your timezone? Enter something like 'Europe/Istanbul':" 0 0) || exit 1
+                        until [ -f /mnt/usr/share/zoneinfo/"$time" ]; do
+                            time=$(dialog --stdout --inputbox "That timezone does not exist. Enter something like 'Europe/Istanbul':" 0 0) || exit 1
+                        done
+                        ln -sf /usr/share/zoneinfo/$time /mnt/etc/localtime
+                        dialog --msgbox "Now, enter the root password:" 0 0
                         clear
-                    done
-                    user=$(dialog --stdout --inputbox "Create a user. What should this user be called?:" 0 0) || exit 1
-                    if chroot /mnt useradd -m -G wheel,users,audio,video -s /bin/bash $user; then
-                        dialog --msgbox "Enter the password for this user." 0 0
-                        clear
-                        until chroot /mnt passwd $user; do
+                        until chroot /mnt passwd; do
                             dialog --msgbox "The passwords did not match. Try again." 0 0
                             clear
                         done
-                    else
-                        dialog --msgbox "Invalid username" 0 0
-                        exit 1
-                    fi
-                    dialog --infobox "Setting keymap" 0 0
-                    sed -i "s/^keymap=.*/keymap=\"$lk\"/" /mnt/etc/conf.d/keymaps
-                else
-                    dialog --msgbox "No storage device as '$drv' Try again" 0 0
-                    sleep 1
-                    exit 1
-                fi
-                dialog --infobox "Making initramfs and installing bootloader onto system. Please wait, as this may take a minute." 0 0
-                chroot /mnt mkinitcpio -P
-                chroot /mnt grub2-install --target=i386-pc /dev/$drv
-                chroot /mnt grub2-mkconfig -o /boot/grub2/grub.cfg
-                if [ -f /mnt/etc/init.d/lightdm ]; then
-                    chroot /mnt rc-update add lightdm default
-                fi
-                umount -R /mnt
-                dialog --msgbox "Installation finished. You can reboot into your Kedi GNU/Linux system now. (reboot)" 0 0
-            else
-                dialog --msgbox "An error occurred in cfdisk. Try again" 0 0
-                sleep 2
-                exit 1
-        fi
-    fi
-    if [ "$grub" = 1 ]; then
-        if cfdisk; then
-            root=$(dialog --stdout --inputbox "Enter the partition you made for Kedi (e.g. sda5, or nvme0n1p5):" 0 0) || exit 1
-                if [ "$(lsblk -dno TYPE /dev/"$root" 2>/dev/null)" = part ]; then
-                    mkfs.ext4 -L kedi /dev/"$root"
-                    mount /dev/"$root" /mnt
-                    sleep 1
-                    dialog --infobox "Copying the Kedi GNU/Linux live system to selected storage device. This may take a minute." 0 0
-                    cp -ax /run/pisilive/sfs/. /mnt/
-                    dialog --infobox "Attempting to chroot into installed system." 0 0
-                    sleep 1
-                    if for d in dev proc sys run; do mount --rbind /$d /mnt/$d; done; then
-                        echo "UUID=$(blkid -s UUID -o value /dev/"$root")  /          ext4  defaults    0 1" >> /mnt/etc/fstab
-                    else
-                        dialog --msgbox "An error occurred. Exiting" 0 0
-                        exit 1
-                    fi
-                    dialog --infobox "Removing live parts. If this gives an error, that means the component didnt exist in the first place. Thats fine." 0 0
-                    chroot /mnt rm -f /etc/conf.d/agetty.tty1
-                    chroot /mnt userdel -r kedi
-                    chroot /mnt rm -f /etc/mkinitcpio-live.conf /boot/initrd.live /usr/lib/initcpio/install/pisilive /usr/lib/initcpio/hooks/pisilive
-                    dialog --infobox "Done." 0 0
-                    host=$(dialog --stdout --inputbox "What should this device be called? Enter the hostname:" 0 0) || exit 1
-                    echo $host > /mnt/etc/hostname
-                    time=$(dialog --stdout --inputbox "What is your timezone? Enter something like 'Europe/Istanbul':" 0 0) || exit 1
-                    until [ -f /mnt/usr/share/zoneinfo/"$time" ]; do
-                        time=$(dialog --stdout --inputbox "That timezone does not exist. Enter something like 'Europe/Istanbul':" 0 0) || exit 1
-                    done
-                    ln -sf /usr/share/zoneinfo/$time /mnt/etc/localtime
-                    dialog --msgbox "Now, enter the root password:" 0 0
-                    clear
-                    until chroot /mnt passwd; do
-                        dialog --msgbox "The passwords did not match. Try again." 0 0
-                        clear
-                    done
-                    user=$(dialog --stdout --inputbox "Create a user. What should this user be called?:" 0 0) || exit 1
-                    if chroot /mnt useradd -m -G wheel,users,audio,video -s /bin/bash $user; then
-                        dialog --msgbox "Enter the password for this user." 0 0
-                        clear
-                        until chroot /mnt passwd $user; do
-                            dialog --msgbox "The passwords did not match. Try again." 0 0
+                        user=$(dialog --stdout --inputbox "Create a user. What should this user be called?:" 0 0) || exit 1
+                        if chroot /mnt useradd -m -G wheel,users,audio,video -s /bin/bash $user; then
+                            dialog --msgbox "Enter the password for this user." 0 0
                             clear
-                        done
+                            until chroot /mnt passwd $user; do
+                                dialog --msgbox "The passwords did not match. Try again." 0 0
+                                clear
+                            done
+                        else
+                            dialog --msgbox "Invalid username" 0 0
+                            exit 1
+                        fi
+                        dialog --infobox "Setting keymap" 0 0
+                        sed -i "s/^keymap=.*/keymap=\"$lk\"/" /mnt/etc/conf.d/keymaps
                     else
-                        dialog --msgbox "Invalid username" 0 0
-                        exit 1
-                    fi
-                    dialog --infobox "Setting keymap" 0 0
-                    sed -i "s/^keymap=.*/keymap=\"$lk\"/" /mnt/etc/conf.d/keymaps
-                else
-                    dialog --msgbox "No storage device as '$root' Try again" 0 0
-                    sleep 1
-                    exit 1
-                fi
-                dialog --infobox "Making initramfs. Please wait, as this may take a minute." 0 0
-                chroot /mnt mkinitcpio -P
-                dialog --msgbox "Run os-prober and grub/grub2-mkconfig on your existing Linux system in order to add a Kedi GNU/Linux entry to GRUB." 0 0
-                if [ -f /mnt/etc/init.d/lightdm ]; then
-                    chroot /mnt rc-update add lightdm default
-                fi
-                umount -R /mnt
-                sleep 0.5
-                dialog --msgbox "Installation finished. You can now reboot to your new Kedi Linux system." 0 0
-            else
-                dialog --msgbox "An error occurred in cfdisk. Try again" 0 0
-                sleep 2
-                exit 1
-        fi
-    fi
-    if [ "$grub" = 2 ]; then
-        if cfdisk; then
-            root=$(dialog --stdout --inputbox "Enter the partition you made for Kedi (e.g. sda5, or nvme0n1p5):" 0 0) || exit 1
-                if [ "$(lsblk -dno TYPE /dev/"$root" 2>/dev/null)" = part ]; then
-                    mkfs.ext4 -L kedi /dev/"$root"
-                    mount /dev/"$root" /mnt
-                    sleep 1
-                    dialog --infobox "Copying the Kedi GNU/Linux live system to selected storage device. This may take a minute." 0 0
-                    cp -ax /run/pisilive/sfs/. /mnt/
-                    dialog --infobox "Attempting to chroot into installed system." 0 0
-                    sleep 1
-                    if for d in dev proc sys run; do mount --rbind /$d /mnt/$d; done; then
-                        echo "UUID=$(blkid -s UUID -o value /dev/$root)  /  ext4  defaults  0 1" >> /mnt/etc/fstab
-                    else
-                        dialog --msgbox "An error occurred. Exiting" 0 0
+                        dialog --msgbox "No storage device as '$drv' Try again" 0 0
                         sleep 1
                         exit 1
                     fi
-                    dialog --infobox "Removing live parts. If this gives an error, that means the component didnt exist in the first place. Thats fine." 0 0
-                    chroot /mnt rm -f /etc/conf.d/agetty.tty1
-                    chroot /mnt userdel -r kedi
-                    chroot /mnt rm -f /etc/mkinitcpio-live.conf /boot/initrd.live /usr/lib/initcpio/install/pisilive /usr/lib/initcpio/hooks/pisilive
-                    dialog --infobox "Done." 0 0
-                    host=$(dialog --stdout --inputbox "What should this device be called? Enter the hostname:" 0 0) || exit 1
-                    echo $host > /mnt/etc/hostname
-                    time=$(dialog --stdout --inputbox "What is your timezone? Enter something like 'Europe/Istanbul':" 0 0) || exit 1
-                    until [ -f /mnt/usr/share/zoneinfo/"$time" ]; do
-                        time=$(dialog --stdout --inputbox "That timezone does not exist. Enter something like 'Europe/Istanbul':" 0 0) || exit 1
-                    done
-                    ln -sf /usr/share/zoneinfo/$time /mnt/etc/localtime
-                    dialog --msgbox "Now, enter the root password:" 0 0
-                    clear
-                    until chroot /mnt passwd; do
-                        dialog --msgbox "The passwords did not match. Try again." 0 0
-                        clear
-                    done
-                    user=$(dialog --stdout --inputbox "Create a user. What should this user be called?:" 0 0) || exit 1
-                    if chroot /mnt useradd -m -G wheel,users,audio,video -s /bin/bash $user; then
-                        dialog --msgbox "Enter the password for this user." 0 0
-                        clear
-                        until chroot /mnt passwd $user; do
-                            dialog --msgbox "The passwords did not match. Try again." 0 0
-                            clear
-                        done
-                    else
-                        dialog --msgbox "Invalid username" 0 0
-                        sleep 1
-                        exit 1
-                    fi
-                    dialog --infobox "Setting keymap" 0 0
-                    sed -i "s/^keymap=.*/keymap=\"$lk\"/" /mnt/etc/conf.d/keymaps
                     dialog --infobox "Making initramfs and installing bootloader onto system. Please wait, as this may take a minute." 0 0
                     chroot /mnt mkinitcpio -P
-                    disk=$(lsblk -no pkname /dev/"$root")
-                    chroot /mnt grub2-install --target=i386-pc /dev/"$disk"
-                    echo "GRUB_DISABLE_OS_PROBER=false" >> /mnt/etc/default/grub
+                    chroot /mnt grub2-install --target=i386-pc /dev/$drv
                     chroot /mnt grub2-mkconfig -o /boot/grub2/grub.cfg
                     if [ -f /mnt/etc/init.d/lightdm ]; then
                         chroot /mnt rc-update add lightdm default
@@ -491,11 +365,641 @@ else
                     umount -R /mnt
                     dialog --msgbox "Installation finished. You can reboot into your Kedi GNU/Linux system now. (reboot)" 0 0
                 else
-                    dialog --msgbox "No partition as '$root'" 0 0
+                    dialog --msgbox "An error occurred in cfdisk. Try again" 0 0
                     sleep 2
                     exit 1
-                fi
+            fi
+        fi
+        if [ "$grub" = 1 ]; then
+            if cfdisk; then
+                root=$(dialog --stdout --inputbox "Enter the partition you made for Kedi (e.g. sda5, or nvme0n1p5):" 0 0) || exit 1
+                    if [ "$(lsblk -dno TYPE /dev/"$root" 2>/dev/null)" = part ]; then
+                        mkfs.ext4 -L kedi /dev/"$root"
+                        mount /dev/"$root" /mnt
+                        sleep 1
+                        dialog --infobox "Copying the Kedi GNU/Linux live system to selected storage device. This may take a minute." 0 0
+                        cp -ax /run/pisilive/sfs/. /mnt/
+                        dialog --infobox "Attempting to chroot into installed system." 0 0
+                        sleep 1
+                        if for d in dev proc sys run; do mount --rbind /$d /mnt/$d; done; then
+                            echo "UUID=$(blkid -s UUID -o value /dev/"$root")  /          ext4  defaults    0 1" >> /mnt/etc/fstab
+                        else
+                            dialog --msgbox "An error occurred. Exiting" 0 0
+                            exit 1
+                        fi
+                        dialog --infobox "Removing live parts. If this gives an error, that means the component didnt exist in the first place. Thats fine." 0 0
+                        chroot /mnt rm -f /etc/conf.d/agetty.tty1
+                        chroot /mnt userdel -r kedi
+                        chroot /mnt rm -f /etc/mkinitcpio-live.conf /boot/initrd.live /usr/lib/initcpio/install/pisilive /usr/lib/initcpio/hooks/pisilive
+                        dialog --infobox "Done." 0 0
+                        host=$(dialog --stdout --inputbox "What should this device be called? Enter the hostname:" 0 0) || exit 1
+                        echo $host > /mnt/etc/hostname
+                        time=$(dialog --stdout --inputbox "What is your timezone? Enter something like 'Europe/Istanbul':" 0 0) || exit 1
+                        until [ -f /mnt/usr/share/zoneinfo/"$time" ]; do
+                            time=$(dialog --stdout --inputbox "That timezone does not exist. Enter something like 'Europe/Istanbul':" 0 0) || exit 1
+                        done
+                        ln -sf /usr/share/zoneinfo/$time /mnt/etc/localtime
+                        dialog --msgbox "Now, enter the root password:" 0 0
+                        clear
+                        until chroot /mnt passwd; do
+                            dialog --msgbox "The passwords did not match. Try again." 0 0
+                            clear
+                        done
+                        user=$(dialog --stdout --inputbox "Create a user. What should this user be called?:" 0 0) || exit 1
+                        if chroot /mnt useradd -m -G wheel,users,audio,video -s /bin/bash $user; then
+                            dialog --msgbox "Enter the password for this user." 0 0
+                            clear
+                            until chroot /mnt passwd $user; do
+                                dialog --msgbox "The passwords did not match. Try again." 0 0
+                                clear
+                            done
+                        else
+                            dialog --msgbox "Invalid username" 0 0
+                            exit 1
+                        fi
+                        dialog --infobox "Setting keymap" 0 0
+                        sed -i "s/^keymap=.*/keymap=\"$lk\"/" /mnt/etc/conf.d/keymaps
+                    else
+                        dialog --msgbox "No storage device as '$root' Try again" 0 0
+                        sleep 1
+                        exit 1
+                    fi
+                    dialog --infobox "Making initramfs. Please wait, as this may take a minute." 0 0
+                    chroot /mnt mkinitcpio -P
+                    dialog --msgbox "Run os-prober and grub/grub2-mkconfig on your existing Linux system in order to add a Kedi GNU/Linux entry to GRUB." 0 0
+                    if [ -f /mnt/etc/init.d/lightdm ]; then
+                        chroot /mnt rc-update add lightdm default
+                    fi
+                    umount -R /mnt
+                    sleep 0.5
+                    dialog --msgbox "Installation finished. You can now reboot to your new Kedi Linux system." 0 0
+                else
+                    dialog --msgbox "An error occurred in cfdisk. Try again" 0 0
+                    sleep 2
+                    exit 1
+            fi
+        fi
+        if [ "$grub" = 2 ]; then
+            if cfdisk; then
+                root=$(dialog --stdout --inputbox "Enter the partition you made for Kedi (e.g. sda5, or nvme0n1p5):" 0 0) || exit 1
+                    if [ "$(lsblk -dno TYPE /dev/"$root" 2>/dev/null)" = part ]; then
+                        mkfs.ext4 -L kedi /dev/"$root"
+                        mount /dev/"$root" /mnt
+                        sleep 1
+                        dialog --infobox "Copying the Kedi GNU/Linux live system to selected storage device. This may take a minute." 0 0
+                        cp -ax /run/pisilive/sfs/. /mnt/
+                        dialog --infobox "Attempting to chroot into installed system." 0 0
+                        sleep 1
+                        if for d in dev proc sys run; do mount --rbind /$d /mnt/$d; done; then
+                            echo "UUID=$(blkid -s UUID -o value /dev/$root)  /  ext4  defaults  0 1" >> /mnt/etc/fstab
+                        else
+                            dialog --msgbox "An error occurred. Exiting" 0 0
+                            sleep 1
+                            exit 1
+                        fi
+                        dialog --infobox "Removing live parts. If this gives an error, that means the component didnt exist in the first place. Thats fine." 0 0
+                        chroot /mnt rm -f /etc/conf.d/agetty.tty1
+                        chroot /mnt userdel -r kedi
+                        chroot /mnt rm -f /etc/mkinitcpio-live.conf /boot/initrd.live /usr/lib/initcpio/install/pisilive /usr/lib/initcpio/hooks/pisilive
+                        dialog --infobox "Done." 0 0
+                        host=$(dialog --stdout --inputbox "What should this device be called? Enter the hostname:" 0 0) || exit 1
+                        echo $host > /mnt/etc/hostname
+                        time=$(dialog --stdout --inputbox "What is your timezone? Enter something like 'Europe/Istanbul':" 0 0) || exit 1
+                        until [ -f /mnt/usr/share/zoneinfo/"$time" ]; do
+                            time=$(dialog --stdout --inputbox "That timezone does not exist. Enter something like 'Europe/Istanbul':" 0 0) || exit 1
+                        done
+                        ln -sf /usr/share/zoneinfo/$time /mnt/etc/localtime
+                        dialog --msgbox "Now, enter the root password:" 0 0
+                        clear
+                        until chroot /mnt passwd; do
+                            dialog --msgbox "The passwords did not match. Try again." 0 0
+                            clear
+                        done
+                        user=$(dialog --stdout --inputbox "Create a user. What should this user be called?:" 0 0) || exit 1
+                        if chroot /mnt useradd -m -G wheel,users,audio,video -s /bin/bash $user; then
+                            dialog --msgbox "Enter the password for this user." 0 0
+                            clear
+                            until chroot /mnt passwd $user; do
+                                dialog --msgbox "The passwords did not match. Try again." 0 0
+                                clear
+                            done
+                        else
+                            dialog --msgbox "Invalid username" 0 0
+                            sleep 1
+                            exit 1
+                        fi
+                        dialog --infobox "Setting keymap" 0 0
+                        sed -i "s/^keymap=.*/keymap=\"$lk\"/" /mnt/etc/conf.d/keymaps
+                        dialog --infobox "Making initramfs and installing bootloader onto system. Please wait, as this may take a minute." 0 0
+                        chroot /mnt mkinitcpio -P
+                        disk=$(lsblk -no pkname /dev/"$root")
+                        chroot /mnt grub2-install --target=i386-pc /dev/"$disk"
+                        echo "GRUB_DISABLE_OS_PROBER=false" >> /mnt/etc/default/grub
+                        chroot /mnt grub2-mkconfig -o /boot/grub2/grub.cfg
+                        if [ -f /mnt/etc/init.d/lightdm ]; then
+                            chroot /mnt rc-update add lightdm default
+                        fi
+                        umount -R /mnt
+                        dialog --msgbox "Installation finished. You can reboot into your Kedi GNU/Linux system now. (reboot)" 0 0
+                    else
+                        dialog --msgbox "No partition as '$root'" 0 0
+                        sleep 2
+                        exit 1
+                    fi
+            fi
         fi
     fi
+fi
+if [ "$lang" = "tr" ]; then
+    if [ "$uefi" = y ]; then
+        lk=$(dialog --stdout --inputbox "Klavye düzeninizi girin:" 0 0) || exit 1
+        if loadkeys $lk; then
+            dialog --msgbox "Tamam. Şimdi diskinizi cfdisk ile bölümlendirin. UEFI cihazlarda 512M boyutunda bir EFI Sistem bölümü ve bir kök (root) bölümü oluşturun.\n\nGNU GRUB kurmadan çift önyükleme (dual-boot) yapacak şekilde bölümlendirmediğiniz sürece bu işlem diskinizi silecektir. Lütfen önemli dosyalarınızı yedekleyin.\n\nBaşka bir Linux sistemiyle çift önyükleme yapıyorsanız EFI bölümü oluşturmayın. Windows ile çift önyükleme yapıyorsanız oluşturun." 0 0
+            if dialog --yesno "Başka bir işletim sistemiyle birlikte çift önyükleme (dual-boot) yapacak mısınız?" 0 0; then
+                dual=y
+            else
+                dual=n
+            fi
+            if [ "$dual" = y ]; then
+                grub=$(dialog --stdout --menu "Başka bir Linux sistemiyle mi, yoksa Linux olmayan bir işletim sistemiyle mi çift önyükleme yapıyorsunuz?" 0 0 2 1 "Başka bir Linux sistemi" 2 "Windows veya Linux olmayan başka bir sistem") || exit 1
+                dialog --infobox "cfdisk başlatılıyor.." 0 0
+                sleep 1
+            fi
+        else
+            dialog --msgbox "Geçersiz. Türkçe Q klavye için 'trq', standart İngilizce klavye için 'us' girin." 0 0
+            exit 1
+        fi
+        sleep 2
+        if [ "$dual" = n ]; then
+            if cfdisk; then
+                drv=$(dialog --stdout --inputbox "Kedi GNU/Linux'u kuracağınız diski girin. 'sda' gibi bir şey olmalı: " 0 0) || exit 1
+                case "$drv" in *[0-9]) pp=p ;; *) pp= ;; esac
+                    if [ "$(lsblk -dno TYPE /dev/"$drv" 2>/dev/null)" = disk ]; then
+                        mkfs.vfat -F 32 /dev/"$drv$pp"1
+                        mkfs.ext4 -L kedi /dev/"$drv$pp"2
+                        mount /dev/"$drv$pp"2 /mnt
+                        sleep 1
+                        dialog --infobox "Kedi GNU/Linux canlı sistemi seçilen depolama aygıtına kopyalanıyor. Bu işlem bir dakika sürebilir." 0 0
+                        cp -ax /run/pisilive/sfs/. /mnt/
+                        dialog --infobox "Boot dizini oluşturuluyor" 0 0
+                        if mkdir -p /mnt/boot/efi; then
+                        dialog --infobox "Boot dizini oluşturuldu." 0 0
+                        fi
+                        dialog --infobox "Boot dosya sistemi bağlanıyor" 0 0
+                        if mount /dev/"$drv$pp"1 /mnt/boot/efi; then
+                            dialog --infobox "Tamamlandı" 0 0
+                        fi
+                        dialog --infobox "Kurulan sisteme chroot yapılmaya çalışılıyor." 0 0
+                        sleep 1
+                        if for d in dev proc sys run; do mount --rbind /$d /mnt/$d; done; then
+                            echo "UUID=$(blkid -s UUID -o value /dev/"$drv$pp"2)  /          ext4  defaults    0 1" >> /mnt/etc/fstab
+                            echo "UUID=$(blkid -s UUID -o value /dev/"$drv$pp"1)  /boot/efi  vfat  umask=0077  0 2" >> /mnt/etc/fstab
+                        else
+                            dialog --msgbox "Bir hata oluştu. Çıkılıyor" 0 0
+                            exit 1
+                        fi
+                        dialog --infobox "Canlı sistem bileşenleri kaldırılıyor. Hata verirse, o bileşen zaten mevcut değildi demektir. Sorun değil." 0 0
+                        chroot /mnt rm -f /etc/conf.d/agetty.tty1
+                        chroot /mnt userdel -r kedi
+                        chroot /mnt rm -f /etc/mkinitcpio-live.conf /boot/initrd.live /usr/lib/initcpio/install/pisilive /usr/lib/initcpio/hooks/pisilive
+                        dialog --infobox "Tamamlandı." 0 0
+                        host=$(dialog --stdout --inputbox "Bu cihazın adı ne olsun? Ana bilgisayar adını (hostname) girin:" 0 0) || exit 1
+                        echo $host > /mnt/etc/hostname
+                        time=$(dialog --stdout --inputbox "Saat diliminiz nedir? 'Europe/Istanbul' gibi bir şey girin:" 0 0) || exit 1
+                        until [ -f /mnt/usr/share/zoneinfo/"$time" ]; do
+                            time=$(dialog --stdout --inputbox "Böyle bir saat dilimi yok. 'Europe/Istanbul' gibi bir şey girin:" 0 0) || exit 1
+                        done
+                        ln -sf /usr/share/zoneinfo/$time /mnt/etc/localtime
+                        dialog --msgbox "Şimdi root parolasını girin:" 0 0
+                        clear
+                        until chroot /mnt passwd; do
+                            dialog --msgbox "Parolalar eşleşmedi. Tekrar deneyin." 0 0
+                            clear
+                        done
+                        user=$(dialog --stdout --inputbox "Bir kullanıcı oluşturun. Bu kullanıcının adı ne olsun?:" 0 0) || exit 1
+                        if chroot /mnt useradd -m -G wheel,users,audio,video -s /bin/bash $user; then
+                            dialog --msgbox "Bu kullanıcının parolasını girin." 0 0
+                            clear
+                            until chroot /mnt passwd $user; do
+                                dialog --msgbox "Parolalar eşleşmedi. Tekrar deneyin." 0 0
+                                clear
+                            done
+                        else
+                            dialog --msgbox "Geçersiz kullanıcı adı" 0 0
+                            exit 1
+                        fi
+                        dialog --infobox "Klavye düzeni ayarlanıyor" 0 0
+                        sed -i "s/^keymap=.*/keymap=\"$lk\"/" /mnt/etc/conf.d/keymaps
+                    else
+                        dialog --msgbox "'$drv' adında bir depolama aygıtı yok. Tekrar deneyin" 0 0
+                        sleep 1
+                        exit 1
+                    fi
+                    dialog --infobox "initramfs oluşturuluyor ve önyükleyici sisteme kuruluyor. Lütfen bekleyin, bu işlem bir dakika sürebilir." 0 0
+                    chroot /mnt mkinitcpio -P
+                    chroot /mnt grub2-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=Kedi
+                    chroot /mnt grub2-install --target=x86_64-efi --efi-directory=/boot/efi --removable
+                    chroot /mnt grub2-mkconfig -o /boot/grub2/grub.cfg
+                    if [ -f /mnt/etc/init.d/lightdm ]; then
+                        chroot /mnt rc-update add lightdm default
+                    fi
+                    umount -R /mnt
+                    dialog --msgbox "Kurulum tamamlandı. Artık Kedi GNU/Linux sisteminizi yeniden başlatabilirsiniz. (reboot)" 0 0
+                else
+                    dialog --msgbox "cfdisk'te bir hata oluştu. Tekrar deneyin" 0 0
+                    sleep 2
+                    exit 1
+            fi
+        fi
+        if [ "$grub" = 1 ]; then
+            if cfdisk; then
+                root=$(dialog --stdout --inputbox "Kedi için oluşturduğunuz bölümü girin (ör. sda5 veya nvme0n1p5):" 0 0) || exit 1
+                    if [ "$(lsblk -dno TYPE /dev/"$root" 2>/dev/null)" = part ]; then
+                        mkfs.ext4 -L kedi /dev/"$root"
+                        mount /dev/"$root" /mnt
+                        sleep 1
+                        dialog --infobox "Kedi GNU/Linux canlı sistemi seçilen depolama aygıtına kopyalanıyor. Bu işlem bir dakika sürebilir." 0 0
+                        cp -ax /run/pisilive/sfs/. /mnt/
+                        dialog --infobox "Kurulan sisteme chroot yapılmaya çalışılıyor." 0 0
+                        sleep 1
+                        if for d in dev proc sys run; do mount --rbind /$d /mnt/$d; done; then
+                            echo "UUID=$(blkid -s UUID -o value /dev/"$root")  /          ext4  defaults    0 1" >> /mnt/etc/fstab
+                        else
+                            dialog --msgbox "Bir hata oluştu. Çıkılıyor" 0 0
+                            exit 1
+                        fi
+                        dialog --infobox "Canlı sistem bileşenleri kaldırılıyor. Hata verirse, o bileşen zaten mevcut değildi demektir. Sorun değil." 0 0
+                        chroot /mnt rm -f /etc/conf.d/agetty.tty1
+                        chroot /mnt userdel -r kedi
+                        chroot /mnt rm -f /etc/mkinitcpio-live.conf /boot/initrd.live /usr/lib/initcpio/install/pisilive /usr/lib/initcpio/hooks/pisilive
+                        dialog --infobox "Tamamlandı." 0 0
+                        host=$(dialog --stdout --inputbox "Bu cihazın adı ne olsun? Ana bilgisayar adını (hostname) girin:" 0 0) || exit 1
+                        echo $host > /mnt/etc/hostname
+                        time=$(dialog --stdout --inputbox "Saat diliminiz nedir? 'Europe/Istanbul' gibi bir şey girin:" 0 0) || exit 1
+                        until [ -f /mnt/usr/share/zoneinfo/"$time" ]; do
+                            time=$(dialog --stdout --inputbox "Böyle bir saat dilimi yok. 'Europe/Istanbul' gibi bir şey girin:" 0 0) || exit 1
+                        done
+                        ln -sf /usr/share/zoneinfo/$time /mnt/etc/localtime
+                        dialog --msgbox "Şimdi root parolasını girin:" 0 0
+                        clear
+                        until chroot /mnt passwd; do
+                            dialog --msgbox "Parolalar eşleşmedi. Tekrar deneyin." 0 0
+                            clear
+                        done
+                        user=$(dialog --stdout --inputbox "Bir kullanıcı oluşturun. Bu kullanıcının adı ne olsun?:" 0 0) || exit 1
+                        if chroot /mnt useradd -m -G wheel,users,audio,video -s /bin/bash $user; then
+                            dialog --msgbox "Bu kullanıcının parolasını girin." 0 0
+                            clear
+                            until chroot /mnt passwd $user; do
+                                dialog --msgbox "Parolalar eşleşmedi. Tekrar deneyin." 0 0
+                                clear
+                            done
+                        else
+                            dialog --msgbox "Geçersiz kullanıcı adı" 0 0
+                            exit 1
+                        fi
+                        dialog --infobox "Klavye düzeni ayarlanıyor" 0 0
+                        sed -i "s/^keymap=.*/keymap=\"$lk\"/" /mnt/etc/conf.d/keymaps
+                    else
+                        dialog --msgbox "'$root' adında bir depolama aygıtı yok. Tekrar deneyin" 0 0
+                        sleep 1
+                        exit 1
+                    fi
+                    dialog --infobox "initramfs oluşturuluyor. Lütfen bekleyin, bu işlem bir dakika sürebilir." 0 0
+                    chroot /mnt mkinitcpio -P
+                    dialog --msgbox "GRUB'a Kedi GNU/Linux girdisi eklemek için mevcut Linux sisteminizde os-prober ve grub/grub2-mkconfig komutlarını çalıştırın." 0 0
+                    if [ -f /mnt/etc/init.d/lightdm ]; then
+                        chroot /mnt rc-update add lightdm default
+                    fi
+                    umount -R /mnt
+                    sleep 0.5
+                    dialog --msgbox "Kurulum tamamlandı. Artık yeni Kedi Linux sisteminizi yeniden başlatabilirsiniz." 0 0
+                else
+                    dialog --msgbox "cfdisk'te bir hata oluştu. Tekrar deneyin" 0 0
+                    sleep 2
+                    exit 1
+            fi
+        fi
+        if [ "$grub" = 2 ]; then
+            if cfdisk; then
+                root=$(dialog --stdout --inputbox "Kedi için oluşturduğunuz bölümü girin (ör. sda5 veya nvme0n1p5):" 0 0) || exit 1
+                efi=$(dialog --stdout --inputbox "Kedi için oluşturduğunuz EFI sistem bölümünü girin, mevcut olanı GİRMEYİN: (ör. sda1 veya nvme0n1p1):" 0 0) || exit 1
+                    if [ "$(lsblk -dno TYPE /dev/"$root" 2>/dev/null)" = part ]; then
+                        if [ "$(lsblk -dno TYPE /dev/"$efi" 2>/dev/null)" = part ]; then
+                            mkfs.vfat -F 32 /dev/"$efi"
+                            mkfs.ext4 -L kedi /dev/"$root"
+                            mount /dev/"$root" /mnt
+                            sleep 1
+                            dialog --infobox "Kedi GNU/Linux canlı sistemi seçilen depolama aygıtına kopyalanıyor. Bu işlem bir dakika sürebilir." 0 0
+                            cp -ax /run/pisilive/sfs/. /mnt/
+                            dialog --infobox "Boot dizini oluşturuluyor" 0 0
+                            if mkdir -p /mnt/boot/efi; then
+                            dialog --infobox "Boot dizini oluşturuldu." 0 0
+                            fi
+                            dialog --infobox "Boot dosya sistemi bağlanıyor" 0 0
+                            if mount /dev/"$efi" /mnt/boot/efi; then
+                                dialog --infobox "Tamamlandı" 0 0
+                            fi
+                            dialog --infobox "Kurulan sisteme chroot yapılmaya çalışılıyor." 0 0
+                            sleep 1
+                            if for d in dev proc sys run; do mount --rbind /$d /mnt/$d; done; then
+                                echo "UUID=$(blkid -s UUID -o value /dev/"$root")  /          ext4  defaults    0 1" >> /mnt/etc/fstab
+                                echo "UUID=$(blkid -s UUID -o value /dev/"$efi")  /boot/efi  vfat  umask=0077  0 2" >> /mnt/etc/fstab
+                            else
+                                dialog --msgbox "Bir hata oluştu. Çıkılıyor" 0 0
+                                exit 1
+                            fi
+                            dialog --infobox "Canlı sistem bileşenleri kaldırılıyor. Hata verirse, o bileşen zaten mevcut değildi demektir. Sorun değil." 0 0
+                            chroot /mnt rm -f /etc/conf.d/agetty.tty1
+                            chroot /mnt userdel -r kedi
+                            chroot /mnt rm -f /etc/mkinitcpio-live.conf /boot/initrd.live /usr/lib/initcpio/install/pisilive /usr/lib/initcpio/hooks/pisilive
+                            dialog --infobox "Tamamlandı." 0 0
+                            host=$(dialog --stdout --inputbox "Bu cihazın adı ne olsun? Ana bilgisayar adını (hostname) girin:" 0 0) || exit 1
+                            echo $host > /mnt/etc/hostname
+                            time=$(dialog --stdout --inputbox "Saat diliminiz nedir? 'Europe/Istanbul' gibi bir şey girin:" 0 0) || exit 1
+                            until [ -f /mnt/usr/share/zoneinfo/"$time" ]; do
+                                time=$(dialog --stdout --inputbox "Böyle bir saat dilimi yok. 'Europe/Istanbul' gibi bir şey girin:" 0 0) || exit 1
+                            done
+                            ln -sf /usr/share/zoneinfo/$time /mnt/etc/localtime
+                            dialog --msgbox "Şimdi root parolasını girin:" 0 0
+                            clear
+                            until chroot /mnt passwd; do
+                                dialog --msgbox "Parolalar eşleşmedi. Tekrar deneyin." 0 0
+                                clear
+                            done
+                            user=$(dialog --stdout --inputbox "Bir kullanıcı oluşturun. Bu kullanıcının adı ne olsun?:" 0 0) || exit 1
+                            if chroot /mnt useradd -m -G wheel,users,audio,video -s /bin/bash $user; then
+                                dialog --msgbox "Bu kullanıcının parolasını girin." 0 0
+                                clear
+                                until chroot /mnt passwd $user; do
+                                    dialog --msgbox "Parolalar eşleşmedi. Tekrar deneyin." 0 0
+                                    clear
+                                done
+                            else
+                                dialog --msgbox "Geçersiz kullanıcı adı" 0 0
+                                exit 1
+                            fi
+                            dialog --infobox "Klavye düzeni ayarlanıyor" 0 0
+                            sed -i "s/^keymap=.*/keymap=\"$lk\"/" /mnt/etc/conf.d/keymaps
+                        else
+                            dialog --msgbox "'$efi' adında bir bölüm yok" 0 0
+                            sleep 1
+                            exit 1
+                        fi
+                        dialog --infobox "initramfs oluşturuluyor ve önyükleyici sisteme kuruluyor. Lütfen bekleyin, bu işlem bir dakika sürebilir." 0 0
+                        chroot /mnt mkinitcpio -P
+                        chroot /mnt grub2-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=Kedi
+                        echo "GRUB_DISABLE_OS_PROBER=false" >> /mnt/etc/default/grub
+                        chroot /mnt grub2-mkconfig -o /boot/grub2/grub.cfg
+                        if [ -f /mnt/etc/init.d/lightdm ]; then
+                            chroot /mnt rc-update add lightdm default
+                        fi
+                        umount -R /mnt
+                        dialog --msgbox "Kurulum tamamlandı. Artık Kedi GNU/Linux sisteminizi yeniden başlatabilirsiniz. (reboot)" 0 0
+                    else
+                        dialog --msgbox "'$root' adında bir bölüm yok" 0 0
+                        sleep 2
+                        exit 1
+                    fi
+            fi
+        fi
+    else
+        lk=$(dialog --stdout --inputbox "Klavye düzeninizi girin:" 0 0) || exit 1
+        if loadkeys $lk; then
+            dialog --msgbox "Tamam. Şimdi diskinizi cfdisk ile bölümlendirin. Bir adet DOS/MBR kök (root) bölümü oluşturun.\n\nÇift önyükleme (dual-boot) yapmadığınız sürece bu işlem diskinizi silecektir. Lütfen önemli dosyalarınızı yedekleyin.\n\nBu bir BIOS sistemi olduğu için EFI Sistem bölümü oluşturmanıza gerek yoktur." 0 0
+            if dialog --yesno "Başka bir işletim sistemiyle birlikte çift önyükleme (dual-boot) yapacak mısınız?" 0 0; then
+                dual=y
+            else
+                dual=n
+            fi
+            if [ "$dual" = y ]; then
+                grub=$(dialog --stdout --menu "Başka bir Linux sistemiyle mi, yoksa Linux olmayan bir işletim sistemiyle mi çift önyükleme yapıyorsunuz?" 0 0 2 1 "Başka bir Linux sistemi" 2 "Windows veya Linux olmayan başka bir sistem") || exit 1
+                dialog --infobox "cfdisk başlatılıyor.." 0 0
+                sleep 1
+            fi
+        else
+            dialog --msgbox "Geçersiz. Türkçe Q klavye için 'trq', standart İngilizce klavye için 'us' girin." 0 0
+            exit 1
+        fi
+        sleep 2
+        if [ "$dual" = n ]; then
+            if cfdisk; then
+                drv=$(dialog --stdout --inputbox "Kedi GNU/Linux'u kuracağınız diski girin. 'sda' gibi bir şey olmalı: " 0 0) || exit 1
+                    if [ "$(lsblk -dno TYPE /dev/"$drv" 2>/dev/null)" = disk ]; then
+                        if [ "$(blkid -s PTTYPE -o value /dev/"$drv")" != dos ]; then
+                            dialog --msgbox "Bu disk 'dos' (MBR) olarak bölümlendirilmemiş. Kurulum programını tekrar çalıştırın ve cfdisk'te 'dos' seçeneğini seçin." 0 0
+                            sleep 2
+                            exit 1
+                        fi
+                        case "$drv" in *[0-9]) pp=p ;; *) pp= ;; esac
+                        mkfs.ext4 -L kedi /dev/"$drv$pp"1
+                        mount /dev/"$drv$pp"1 /mnt
+                        sleep 1
+                        dialog --infobox "Kedi GNU/Linux canlı sistemi seçilen depolama aygıtına kopyalanıyor. Bu işlem bir dakika sürebilir." 0 0
+                        cp -ax /run/pisilive/sfs/. /mnt/
+                        dialog --infobox "Kurulan sisteme chroot yapılmaya çalışılıyor." 0 0
+                        sleep 1
+                        if for d in dev proc sys run; do mount --rbind /$d /mnt/$d; done; then
+                            echo "UUID=$(blkid -s UUID -o value /dev/"$drv$pp"1)  /          ext4  defaults    0 1" >> /mnt/etc/fstab
+                        else
+                            dialog --msgbox "Bir hata oluştu. Çıkılıyor" 0 0
+                            exit 1
+                        fi
+                        dialog --infobox "Canlı sistem bileşenleri kaldırılıyor. Hata verirse, o bileşen zaten mevcut değildi demektir. Sorun değil." 0 0
+                        chroot /mnt rm -f /etc/conf.d/agetty.tty1
+                        chroot /mnt userdel -r kedi
+                        chroot /mnt rm -f /etc/mkinitcpio-live.conf /boot/initrd.live /usr/lib/initcpio/install/pisilive /usr/lib/initcpio/hooks/pisilive
+                        dialog --infobox "Tamamlandı." 0 0
+                        host=$(dialog --stdout --inputbox "Bu cihazın adı ne olsun? Ana bilgisayar adını (hostname) girin:" 0 0) || exit 1
+                        echo $host > /mnt/etc/hostname
+                        time=$(dialog --stdout --inputbox "Saat diliminiz nedir? 'Europe/Istanbul' gibi bir şey girin:" 0 0) || exit 1
+                        until [ -f /mnt/usr/share/zoneinfo/"$time" ]; do
+                            time=$(dialog --stdout --inputbox "Böyle bir saat dilimi yok. 'Europe/Istanbul' gibi bir şey girin:" 0 0) || exit 1
+                        done
+                        ln -sf /usr/share/zoneinfo/$time /mnt/etc/localtime
+                        dialog --msgbox "Şimdi root parolasını girin:" 0 0
+                        clear
+                        until chroot /mnt passwd; do
+                            dialog --msgbox "Parolalar eşleşmedi. Tekrar deneyin." 0 0
+                            clear
+                        done
+                        user=$(dialog --stdout --inputbox "Bir kullanıcı oluşturun. Bu kullanıcının adı ne olsun?:" 0 0) || exit 1
+                        if chroot /mnt useradd -m -G wheel,users,audio,video -s /bin/bash $user; then
+                            dialog --msgbox "Bu kullanıcının parolasını girin." 0 0
+                            clear
+                            until chroot /mnt passwd $user; do
+                                dialog --msgbox "Parolalar eşleşmedi. Tekrar deneyin." 0 0
+                                clear
+                            done
+                        else
+                            dialog --msgbox "Geçersiz kullanıcı adı" 0 0
+                            exit 1
+                        fi
+                        dialog --infobox "Klavye düzeni ayarlanıyor" 0 0
+                        sed -i "s/^keymap=.*/keymap=\"$lk\"/" /mnt/etc/conf.d/keymaps
+                    else
+                        dialog --msgbox "'$drv' adında bir depolama aygıtı yok. Tekrar deneyin" 0 0
+                        sleep 1
+                        exit 1
+                    fi
+                    dialog --infobox "initramfs oluşturuluyor ve önyükleyici sisteme kuruluyor. Lütfen bekleyin, bu işlem bir dakika sürebilir." 0 0
+                    chroot /mnt mkinitcpio -P
+                    chroot /mnt grub2-install --target=i386-pc /dev/$drv
+                    chroot /mnt grub2-mkconfig -o /boot/grub2/grub.cfg
+                    if [ -f /mnt/etc/init.d/lightdm ]; then
+                        chroot /mnt rc-update add lightdm default
+                    fi
+                    umount -R /mnt
+                    dialog --msgbox "Kurulum tamamlandı. Artık Kedi GNU/Linux sisteminizi yeniden başlatabilirsiniz. (reboot)" 0 0
+                else
+                    dialog --msgbox "cfdisk'te bir hata oluştu. Tekrar deneyin" 0 0
+                    sleep 2
+                    exit 1
+            fi
+        fi
+        if [ "$grub" = 1 ]; then
+            if cfdisk; then
+                root=$(dialog --stdout --inputbox "Kedi için oluşturduğunuz bölümü girin (ör. sda5 veya nvme0n1p5):" 0 0) || exit 1
+                    if [ "$(lsblk -dno TYPE /dev/"$root" 2>/dev/null)" = part ]; then
+                        mkfs.ext4 -L kedi /dev/"$root"
+                        mount /dev/"$root" /mnt
+                        sleep 1
+                        dialog --infobox "Kedi GNU/Linux canlı sistemi seçilen depolama aygıtına kopyalanıyor. Bu işlem bir dakika sürebilir." 0 0
+                        cp -ax /run/pisilive/sfs/. /mnt/
+                        dialog --infobox "Kurulan sisteme chroot yapılmaya çalışılıyor." 0 0
+                        sleep 1
+                        if for d in dev proc sys run; do mount --rbind /$d /mnt/$d; done; then
+                            echo "UUID=$(blkid -s UUID -o value /dev/"$root")  /          ext4  defaults    0 1" >> /mnt/etc/fstab
+                        else
+                            dialog --msgbox "Bir hata oluştu. Çıkılıyor" 0 0
+                            exit 1
+                        fi
+                        dialog --infobox "Canlı sistem bileşenleri kaldırılıyor. Hata verirse, o bileşen zaten mevcut değildi demektir. Sorun değil." 0 0
+                        chroot /mnt rm -f /etc/conf.d/agetty.tty1
+                        chroot /mnt userdel -r kedi
+                        chroot /mnt rm -f /etc/mkinitcpio-live.conf /boot/initrd.live /usr/lib/initcpio/install/pisilive /usr/lib/initcpio/hooks/pisilive
+                        dialog --infobox "Tamamlandı." 0 0
+                        host=$(dialog --stdout --inputbox "Bu cihazın adı ne olsun? Ana bilgisayar adını (hostname) girin:" 0 0) || exit 1
+                        echo $host > /mnt/etc/hostname
+                        time=$(dialog --stdout --inputbox "Saat diliminiz nedir? 'Europe/Istanbul' gibi bir şey girin:" 0 0) || exit 1
+                        until [ -f /mnt/usr/share/zoneinfo/"$time" ]; do
+                            time=$(dialog --stdout --inputbox "Böyle bir saat dilimi yok. 'Europe/Istanbul' gibi bir şey girin:" 0 0) || exit 1
+                        done
+                        ln -sf /usr/share/zoneinfo/$time /mnt/etc/localtime
+                        dialog --msgbox "Şimdi root parolasını girin:" 0 0
+                        clear
+                        until chroot /mnt passwd; do
+                            dialog --msgbox "Parolalar eşleşmedi. Tekrar deneyin." 0 0
+                            clear
+                        done
+                        user=$(dialog --stdout --inputbox "Bir kullanıcı oluşturun. Bu kullanıcının adı ne olsun?:" 0 0) || exit 1
+                        if chroot /mnt useradd -m -G wheel,users,audio,video -s /bin/bash $user; then
+                            dialog --msgbox "Bu kullanıcının parolasını girin." 0 0
+                            clear
+                            until chroot /mnt passwd $user; do
+                                dialog --msgbox "Parolalar eşleşmedi. Tekrar deneyin." 0 0
+                                clear
+                            done
+                        else
+                            dialog --msgbox "Geçersiz kullanıcı adı" 0 0
+                            exit 1
+                        fi
+                        dialog --infobox "Klavye düzeni ayarlanıyor" 0 0
+                        sed -i "s/^keymap=.*/keymap=\"$lk\"/" /mnt/etc/conf.d/keymaps
+                    else
+                        dialog --msgbox "'$root' adında bir depolama aygıtı yok. Tekrar deneyin" 0 0
+                        sleep 1
+                        exit 1
+                    fi
+                    dialog --infobox "initramfs oluşturuluyor. Lütfen bekleyin, bu işlem bir dakika sürebilir." 0 0
+                    chroot /mnt mkinitcpio -P
+                    dialog --msgbox "GRUB'a Kedi GNU/Linux girdisi eklemek için mevcut Linux sisteminizde os-prober ve grub/grub2-mkconfig komutlarını çalıştırın." 0 0
+                    if [ -f /mnt/etc/init.d/lightdm ]; then
+                        chroot /mnt rc-update add lightdm default
+                    fi
+                    umount -R /mnt
+                    sleep 0.5
+                    dialog --msgbox "Kurulum tamamlandı. Artık yeni Kedi Linux sisteminizi yeniden başlatabilirsiniz." 0 0
+                else
+                    dialog --msgbox "cfdisk'te bir hata oluştu. Tekrar deneyin" 0 0
+                    sleep 2
+                    exit 1
+            fi
+        fi
+        if [ "$grub" = 2 ]; then
+            if cfdisk; then
+                root=$(dialog --stdout --inputbox "Kedi için oluşturduğunuz bölümü girin (ör. sda5 veya nvme0n1p5):" 0 0) || exit 1
+                    if [ "$(lsblk -dno TYPE /dev/"$root" 2>/dev/null)" = part ]; then
+                        mkfs.ext4 -L kedi /dev/"$root"
+                        mount /dev/"$root" /mnt
+                        sleep 1
+                        dialog --infobox "Kedi GNU/Linux canlı sistemi seçilen depolama aygıtına kopyalanıyor. Bu işlem bir dakika sürebilir." 0 0
+                        cp -ax /run/pisilive/sfs/. /mnt/
+                        dialog --infobox "Kurulan sisteme chroot yapılmaya çalışılıyor." 0 0
+                        sleep 1
+                        if for d in dev proc sys run; do mount --rbind /$d /mnt/$d; done; then
+                            echo "UUID=$(blkid -s UUID -o value /dev/$root)  /  ext4  defaults  0 1" >> /mnt/etc/fstab
+                        else
+                            dialog --msgbox "Bir hata oluştu. Çıkılıyor" 0 0
+                            sleep 1
+                            exit 1
+                        fi
+                        dialog --infobox "Canlı sistem bileşenleri kaldırılıyor. Hata verirse, o bileşen zaten mevcut değildi demektir. Sorun değil." 0 0
+                        chroot /mnt rm -f /etc/conf.d/agetty.tty1
+                        chroot /mnt userdel -r kedi
+                        chroot /mnt rm -f /etc/mkinitcpio-live.conf /boot/initrd.live /usr/lib/initcpio/install/pisilive /usr/lib/initcpio/hooks/pisilive
+                        dialog --infobox "Tamamlandı." 0 0
+                        host=$(dialog --stdout --inputbox "Bu cihazın adı ne olsun? Ana bilgisayar adını (hostname) girin:" 0 0) || exit 1
+                        echo $host > /mnt/etc/hostname
+                        time=$(dialog --stdout --inputbox "Saat diliminiz nedir? 'Europe/Istanbul' gibi bir şey girin:" 0 0) || exit 1
+                        until [ -f /mnt/usr/share/zoneinfo/"$time" ]; do
+                            time=$(dialog --stdout --inputbox "Böyle bir saat dilimi yok. 'Europe/Istanbul' gibi bir şey girin:" 0 0) || exit 1
+                        done
+                        ln -sf /usr/share/zoneinfo/$time /mnt/etc/localtime
+                        dialog --msgbox "Şimdi root parolasını girin:" 0 0
+                        clear
+                        until chroot /mnt passwd; do
+                            dialog --msgbox "Parolalar eşleşmedi. Tekrar deneyin." 0 0
+                            clear
+                        done
+                        user=$(dialog --stdout --inputbox "Bir kullanıcı oluşturun. Bu kullanıcının adı ne olsun?:" 0 0) || exit 1
+                        if chroot /mnt useradd -m -G wheel,users,audio,video -s /bin/bash $user; then
+                            dialog --msgbox "Bu kullanıcının parolasını girin." 0 0
+                            clear
+                            until chroot /mnt passwd $user; do
+                                dialog --msgbox "Parolalar eşleşmedi. Tekrar deneyin." 0 0
+                                clear
+                            done
+                        else
+                            dialog --msgbox "Geçersiz kullanıcı adı" 0 0
+                            sleep 1
+                            exit 1
+                        fi
+                        dialog --infobox "Klavye düzeni ayarlanıyor" 0 0
+                        sed -i "s/^keymap=.*/keymap=\"$lk\"/" /mnt/etc/conf.d/keymaps
+                        dialog --infobox "initramfs oluşturuluyor ve önyükleyici sisteme kuruluyor. Lütfen bekleyin, bu işlem bir dakika sürebilir." 0 0
+                        chroot /mnt mkinitcpio -P
+                        disk=$(lsblk -no pkname /dev/"$root")
+                        chroot /mnt grub2-install --target=i386-pc /dev/"$disk"
+                        echo "GRUB_DISABLE_OS_PROBER=false" >> /mnt/etc/default/grub
+                        chroot /mnt grub2-mkconfig -o /boot/grub2/grub.cfg
+                        dialog --infobox "Dil ayarlanıyor" 0 0
+                        grep -q '^tr_TR.UTF-8 UTF-8' /mnt/etc/locale.gen || echo 'tr_TR.UTF-8 UTF-8' >> /mnt/etc/locale.gen
+                        chroot /mnt locale-gen
+                        echo 'LANG="tr_TR.UTF-8"' > /mnt/etc/env.d/03locale
+                        chroot /mnt update-environment
+                        if [ -f /mnt/etc/init.d/lightdm ]; then
+                            chroot /mnt rc-update add lightdm default
+                        fi
+                        umount -R /mnt
+                        dialog --msgbox "Kurulum tamamlandı. Artık Kedi GNU/Linux sisteminizi yeniden başlatabilirsiniz. (reboot)" 0 0
+                    else
+                        dialog --msgbox "'$root' adında bir bölüm yok" 0 0
+                        sleep 2
+                        exit 1
+                    fi
+            fi
+        fi
 
+    fi
 fi
