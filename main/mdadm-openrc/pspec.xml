@@ -1,0 +1,37 @@
+<?xml version="1.0" ?>
+<!DOCTYPE PISI SYSTEM "https://www.pisilinux.org/projeler/pisi/pisi-spec.dtd">
+<PISI>
+    <Source>
+        <Name>mdadm-openrc</Name>
+        <Homepage>http://www.kernel.org/pub/linux/utils/raid/mdadm</Homepage>
+        <Packager>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Packager>
+        <License>GPLv2</License>
+        <IsA>service</IsA>
+        <Icon>system-run</Icon>
+        <Summary>OpenRC init script for mdadm</Summary>
+        <Description>Init.d script required to start mdadm at system boot</Description>
+        <Archive sha1sum="8c37ece13ca722f6b8f22c580d91ca4b072abdab" type="binary">https://repo.kedilinux.org/init.d/mdadm</Archive>
+    </Source>
+    <Package>
+        <Name>mdadm-openrc</Name>
+        <RuntimeDependencies>
+            <Dependency>openrc</Dependency>
+            <Dependency>mdadm</Dependency>
+        </RuntimeDependencies>
+        <Files>
+            <Path fileType="config">/etc/init.d</Path>
+        </Files>
+    </Package>
+    <History>
+        <Update release="1">
+            <Date>2026-12-05</Date>
+            <Version>4.6</Version>
+            <Comment>First release</Comment>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Update>
+    </History>
+</PISI>

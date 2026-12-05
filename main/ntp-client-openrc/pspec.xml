@@ -1,0 +1,39 @@
+<?xml version="1.0" ?>
+<!DOCTYPE PISI SYSTEM "https://www.pisilinux.org/projeler/pisi/pisi-spec.dtd">
+<PISI>
+    <Source>
+        <Name>ntp-client-openrc</Name>
+        <Homepage>http://www.ntp.org</Homepage>
+        <Packager>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Packager>
+        <License>MIT</License>
+        <License>BSD</License>
+        <License>GPLv2+</License>
+        <IsA>service</IsA>
+        <Icon>system-run</Icon>
+        <Summary>OpenRC init script for ntp-client</Summary>
+        <Description>Init.d script required to start ntp-client at system boot</Description>
+        <Archive sha1sum="16ee6f05452826d64d2dd731f459f78355b5844a" type="binary">https://repo.kedilinux.org/init.d/ntp-client</Archive>
+    </Source>
+    <Package>
+        <Name>ntp-client-openrc</Name>
+        <RuntimeDependencies>
+            <Dependency>openrc</Dependency>
+            <Dependency>ntp-client</Dependency>
+        </RuntimeDependencies>
+        <Files>
+            <Path fileType="config">/etc/init.d</Path>
+        </Files>
+    </Package>
+    <History>
+        <Update release="1">
+            <Date>2026-12-05</Date>
+            <Version>4.2.8_p18</Version>
+            <Comment>First release</Comment>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Update>
+    </History>
+</PISI>
