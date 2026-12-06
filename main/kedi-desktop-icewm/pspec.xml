@@ -29,6 +29,7 @@
         <Files>
                 <Path fileType="config">/etc/icewm</Path>
                 <Path fileType="data">/usr/share/backgrounds</Path>
+                <Path fileType="data">/usr/share/themes</Path>
         </Files>
     </Package>
     <History>
