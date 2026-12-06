@@ -3,3 +3,4 @@ src/init.d/** linguist-vendored
 main/*/files/** linguist-vendored
 src/kedi-installer-tui/** linguist-vendored
 src/iwd-applet/** linguist-vendored
+src/kedi-desktop-icewm/usr/share/themes/** linguist-vendored
