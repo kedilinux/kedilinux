@@ -24,7 +24,7 @@
         <Name>app-select</Name>
         <RuntimeDependencies>
             <Dependency>python3</Dependency>
-            <Dependency>python3-pyobject3</Dependency>
+            <Dependency>python3-pygobject3</Dependency>
             <Dependency>python3-xdg</Dependency>
             <Dependency>gtk3</Dependency>
             <Dependency>yad</Dependency>
