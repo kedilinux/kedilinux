@@ -12,7 +12,7 @@
         <IsA>data</IsA>
         <Summary>Kedilinux IceWM theme</Summary>
         <Description>Default kedilinux IceWM dark theme, keybindings, app-select, icewm menu.</Description>
-        <Archive sha1sum="b0897460959adc9134f9d99e1798d828efc39fbd" type="targz">https://repo.kedilinux.org/src/kedi-desktop-icewm-2.tar.gz</Archive>
+        <Archive sha1sum="49dd0b7f6bcd8e0312a98a19e716d9ebbd071ee1" type="targz">https://repo.kedilinux.org/src/kedi-desktop-icewm.tar.gz</Archive>
     </Source>
     <Package>
         <Name>kedi-desktop-icewm</Name>
