@@ -25,8 +25,10 @@ mkswapfile() {
     if [ "$(awk '/^MemTotal:/ {print $2}' /proc/meminfo)" -lt 1200000 ]; then
         if [ "$lang" = "tr" ]; then
             dialog --infobox "Az bellek algılandı. Takas (swap) dosyası oluşturuluyor..." 0 0
+            sleep 1
         else
             dialog --infobox "Low memory detected. Creating a swap file..." 0 0
+            sleep 1
         fi
         fallocate -l 1G /mnt/swapfile && chmod 600 /mnt/swapfile && mkswap /mnt/swapfile >/dev/null && swapon /mnt/swapfile && echo "/swapfile  none  swap  sw  0 0" >> /mnt/etc/fstab
     fi
@@ -38,21 +40,30 @@ lang=$(dialog --stdout --menu "Select language / Dil seçin" 0 0 2 \
 
 if [ "$lang" = "en" ]; then
     if [ "$uefi" = y ]; then
-        lk=$(dialog --stdout --inputbox "Enter your keyboard layout:" 0 0) || exit 1
-        if loadkeys $lk; then
+        set -- us "English (US)" trq "Turkish (Q)"
+        for k in $(find /usr/share/kbd/keymaps/i386 -name '*.map.gz' -not -path '*/include/*' | sed 's#.*/##; s#\.map\.gz$##' | sort -u); do
+            case "$k" in us|trq) continue ;; esac
+            set -- "$@" "$k" ""
+        done
+        lk=$(dialog --stdout --menu "Select your keyboard layout:" 20 50 12 "$@") || exit 1
+        if loadkeys "$lk"; then
             dialog --msgbox "Done. Next, partition your disk with cfdisk. On UEFI devices, make a 512M EFI System partition, as well as a root partition.\n\nUnless you partition so as to not install GNU GRUB and dual-boot, this will erase your disk. Please back up important files.\n\nIf you are dual booting with another linux system, do not make an EFI partition. If you are dualbooting with windows, do so." 0 0
-            if dialog --yesno "Will you be dual-booting alongside another operating system?" 0 0; then
-                dual=y
+            ins=$(dialog --stdout --menu "How will you install Kedi GNU/Linux?" 0 0 3 \
+                1 "Replace disk" \
+                2 "Install alongside another Linux system" \
+                3 "Install alongside a Windows or other non-Linux system") || exit 1
+            case "$ins" in
+                1) dual=n ;;
+                2) dual=y grub=1 ;;
+                3) dual=y grub=2 ;;
+            esac
+            if [ "$dual" = n ]; then
+                dialog --defaultno --yesno "cfdisk will open next. If you write the changes, the disk you choose will be erased. Back up your important files first. Continue?" 0 0 || exit 1
             else
-                dual=n
-            fi
-            if [ "$dual" = y ]; then
-                grub=$(dialog --stdout --menu "Are you dual booting with another Linux system, or an operating system which isnt Linux?" 0 0 2 1 "Another Linux system" 2 "Windows or another non-Linux system") || exit 1
-                dialog --infobox "Entering cfdisk now.." 0 0
-                sleep 1
+                dialog --msgbox "cfdisk will open next. Only use the free space, and do not change or delete the partitions of your existing systems. Back up your important files first." 0 0
             fi
         else
-            dialog --msgbox "Invalid. Enter 'us' for a standard English keyboard" 0 0
+            dialog --msgbox "Could not load that keyboard layout." 0 0
             exit 1
         fi
         sleep 2
@@ -91,11 +102,22 @@ if [ "$lang" = "en" ]; then
                         dialog --infobox "Done." 0 0
                         host=$(dialog --stdout --inputbox "What should this device be called? Enter the hostname:" 0 0) || exit 1
                         echo $host > /mnt/etc/hostname
-                        time=$(dialog --stdout --inputbox "What is your timezone? Enter something like 'Europe/Istanbul':" 0 0) || exit 1
-                        until [ -f /mnt/usr/share/zoneinfo/"$time" ]; do
-                            time=$(dialog --stdout --inputbox "That timezone does not exist. Enter something like 'Europe/Istanbul':" 0 0) || exit 1
+                        set --
+                        for z in $(find /usr/share/zoneinfo -mindepth 1 -maxdepth 1 -type d | sed 's#.*/##' | sort); do
+                            case "$z" in posix|Etc|right|US|Canada|Mexico|Chile|Brazil) continue ;; esac
+                            set -- "$@" "$z" ""
                         done
-                        ln -sf /usr/share/zoneinfo/$time /mnt/etc/localtime
+                        zone=$(dialog --stdout --menu "Select your zone:" 20 50 12 "$@") || exit 1
+                        path=/usr/share/zoneinfo/"$zone"
+                        while [ -d "$path" ]; do
+                            set --
+                            for z in $(ls -F --group-directories-first "$path"); do
+                                set -- "$@" "$z" ""
+                            done
+                            choice=$(dialog --stdout --menu "Select your region:" 20 50 12 "$@") || exit 1
+                            path="$path/${choice%/}"
+                        done
+                        ln -sf "$path" /mnt/etc/localtime
                         dialog --msgbox "Now, enter the root password:" 0 0
                         clear
                         until chroot /mnt passwd; do
@@ -163,11 +185,22 @@ if [ "$lang" = "en" ]; then
                         dialog --infobox "Done." 0 0
                         host=$(dialog --stdout --inputbox "What should this device be called? Enter the hostname:" 0 0) || exit 1
                         echo $host > /mnt/etc/hostname
-                        time=$(dialog --stdout --inputbox "What is your timezone? Enter something like 'Europe/Istanbul':" 0 0) || exit 1
-                        until [ -f /mnt/usr/share/zoneinfo/"$time" ]; do
-                            time=$(dialog --stdout --inputbox "That timezone does not exist. Enter something like 'Europe/Istanbul':" 0 0) || exit 1
+                        set --
+                        for z in $(find /usr/share/zoneinfo -mindepth 1 -maxdepth 1 -type d | sed 's#.*/##' | sort); do
+                            case "$z" in posix|Etc|right|US|Canada|Mexico|Chile|Brazil) continue ;; esac
+                            set -- "$@" "$z" ""
                         done
-                        ln -sf /usr/share/zoneinfo/$time /mnt/etc/localtime
+                        zone=$(dialog --stdout --menu "Select your zone:" 20 50 12 "$@") || exit 1
+                        path=/usr/share/zoneinfo/"$zone"
+                        while [ -d "$path" ]; do
+                            set --
+                            for z in $(ls -F --group-directories-first "$path"); do
+                                set -- "$@" "$z" ""
+                            done
+                            choice=$(dialog --stdout --menu "Select your region:" 20 50 12 "$@") || exit 1
+                            path="$path/${choice%/}"
+                        done
+                        ln -sf "$path" /mnt/etc/localtime
                         dialog --msgbox "Now, enter the root password:" 0 0
                         clear
                         until chroot /mnt passwd; do
@@ -246,11 +279,22 @@ if [ "$lang" = "en" ]; then
                             dialog --infobox "Done." 0 0
                             host=$(dialog --stdout --inputbox "What should this device be called? Enter the hostname:" 0 0) || exit 1
                             echo $host > /mnt/etc/hostname
-                            time=$(dialog --stdout --inputbox "What is your timezone? Enter something like 'Europe/Istanbul':" 0 0) || exit 1
-                            until [ -f /mnt/usr/share/zoneinfo/"$time" ]; do
-                                time=$(dialog --stdout --inputbox "That timezone does not exist. Enter something like 'Europe/Istanbul':" 0 0) || exit 1
+                            set --
+                            for z in $(find /usr/share/zoneinfo -mindepth 1 -maxdepth 1 -type d | sed 's#.*/##' | sort); do
+                                case "$z" in posix|Etc|right|US|Canada|Mexico|Chile|Brazil) continue ;; esac
+                                set -- "$@" "$z" ""
                             done
-                            ln -sf /usr/share/zoneinfo/$time /mnt/etc/localtime
+                            zone=$(dialog --stdout --menu "Select your zone:" 20 50 12 "$@") || exit 1
+                            path=/usr/share/zoneinfo/"$zone"
+                            while [ -d "$path" ]; do
+                                set --
+                                for z in $(ls -F --group-directories-first "$path"); do
+                                    set -- "$@" "$z" ""
+                                done
+                                choice=$(dialog --stdout --menu "Select your region:" 20 50 12 "$@") || exit 1
+                                path="$path/${choice%/}"
+                            done
+                            ln -sf "$path" /mnt/etc/localtime
                             dialog --msgbox "Now, enter the root password:" 0 0
                             clear
                             until chroot /mnt passwd; do
@@ -296,21 +340,30 @@ if [ "$lang" = "en" ]; then
             fi
         fi
     else
-        lk=$(dialog --stdout --inputbox "Enter your keyboard layout:" 0 0) || exit 1
-        if loadkeys $lk; then
+        set -- us "English (US)" trq "Turkish (Q)"
+        for k in $(find /usr/share/kbd/keymaps/i386 -name '*.map.gz' -not -path '*/include/*' | sed 's#.*/##; s#\.map\.gz$##' | sort -u); do
+            case "$k" in us|trq) continue ;; esac
+            set -- "$@" "$k" ""
+        done
+        lk=$(dialog --stdout --menu "Select your keyboard layout:" 20 50 12 "$@") || exit 1
+        if loadkeys "$lk"; then
             dialog --msgbox "Done. Next, partition your disk with cfdisk. Make one DOS/MBR root partition. \n\nUnless you dual boot, this will erase your disk. Please back up important files.\n\nSince it is a BIOS system, you do not have to make an EFI System partition." 0 0
-            if dialog --yesno "Will you be dual-booting alongside another operating system?" 0 0; then
-                dual=y
+            ins=$(dialog --stdout --menu "How will you install Kedi GNU/Linux?" 0 0 3 \
+                1 "Replace disk" \
+                2 "Install alongside another Linux system" \
+                3 "Install alongside a Windows or other non-Linux system") || exit 1
+            case "$ins" in
+                1) dual=n ;;
+                2) dual=y grub=1 ;;
+                3) dual=y grub=2 ;;
+            esac
+            if [ "$dual" = n ]; then
+                dialog --defaultno --yesno "cfdisk will open next. If you write the changes, the disk you choose will be erased. Back up your important files first. Continue?" 0 0 || exit 1
             else
-                dual=n
-            fi
-            if [ "$dual" = y ]; then
-                grub=$(dialog --stdout --menu "Are you dual booting with another Linux system, or an operating system which isnt Linux?" 0 0 2 1 "Another Linux system" 2 "Windows or another non-Linux system") || exit 1
-                dialog --infobox "Entering cfdisk now.." 0 0
-                sleep 1
+                dialog --msgbox "cfdisk will open next. Only use the free space, and do not change or delete the partitions of your existing systems. Back up your important files first." 0 0
             fi
         else
-            dialog --msgbox "Invalid. Enter 'us' for a standard English keyboard" 0 0
+            dialog --msgbox "Could not load that keyboard layout." 0 0
             exit 1
         fi
         sleep 2
@@ -344,11 +397,22 @@ if [ "$lang" = "en" ]; then
                         dialog --infobox "Done." 0 0
                         host=$(dialog --stdout --inputbox "What should this device be called? Enter the hostname:" 0 0) || exit 1
                         echo $host > /mnt/etc/hostname
-                        time=$(dialog --stdout --inputbox "What is your timezone? Enter something like 'Europe/Istanbul':" 0 0) || exit 1
-                        until [ -f /mnt/usr/share/zoneinfo/"$time" ]; do
-                            time=$(dialog --stdout --inputbox "That timezone does not exist. Enter something like 'Europe/Istanbul':" 0 0) || exit 1
+                        set --
+                        for z in $(find /usr/share/zoneinfo -mindepth 1 -maxdepth 1 -type d | sed 's#.*/##' | sort); do
+                            case "$z" in posix|Etc|right|US|Canada|Mexico|Chile|Brazil) continue ;; esac
+                            set -- "$@" "$z" ""
                         done
-                        ln -sf /usr/share/zoneinfo/$time /mnt/etc/localtime
+                        zone=$(dialog --stdout --menu "Select your zone:" 20 50 12 "$@") || exit 1
+                        path=/usr/share/zoneinfo/"$zone"
+                        while [ -d "$path" ]; do
+                            set --
+                            for z in $(ls -F --group-directories-first "$path"); do
+                                set -- "$@" "$z" ""
+                            done
+                            choice=$(dialog --stdout --menu "Select your region:" 20 50 12 "$@") || exit 1
+                            path="$path/${choice%/}"
+                        done
+                        ln -sf "$path" /mnt/etc/localtime
                         dialog --msgbox "Now, enter the root password:" 0 0
                         clear
                         until chroot /mnt passwd; do
@@ -415,11 +479,22 @@ if [ "$lang" = "en" ]; then
                         dialog --infobox "Done." 0 0
                         host=$(dialog --stdout --inputbox "What should this device be called? Enter the hostname:" 0 0) || exit 1
                         echo $host > /mnt/etc/hostname
-                        time=$(dialog --stdout --inputbox "What is your timezone? Enter something like 'Europe/Istanbul':" 0 0) || exit 1
-                        until [ -f /mnt/usr/share/zoneinfo/"$time" ]; do
-                            time=$(dialog --stdout --inputbox "That timezone does not exist. Enter something like 'Europe/Istanbul':" 0 0) || exit 1
+                        set --
+                        for z in $(find /usr/share/zoneinfo -mindepth 1 -maxdepth 1 -type d | sed 's#.*/##' | sort); do
+                            case "$z" in posix|Etc|right|US|Canada|Mexico|Chile|Brazil) continue ;; esac
+                            set -- "$@" "$z" ""
                         done
-                        ln -sf /usr/share/zoneinfo/$time /mnt/etc/localtime
+                        zone=$(dialog --stdout --menu "Select your zone:" 20 50 12 "$@") || exit 1
+                        path=/usr/share/zoneinfo/"$zone"
+                        while [ -d "$path" ]; do
+                            set --
+                            for z in $(ls -F --group-directories-first "$path"); do
+                                set -- "$@" "$z" ""
+                            done
+                            choice=$(dialog --stdout --menu "Select your region:" 20 50 12 "$@") || exit 1
+                            path="$path/${choice%/}"
+                        done
+                        ln -sf "$path" /mnt/etc/localtime
                         dialog --msgbox "Now, enter the root password:" 0 0
                         clear
                         until chroot /mnt passwd; do
@@ -487,11 +562,22 @@ if [ "$lang" = "en" ]; then
                         dialog --infobox "Done." 0 0
                         host=$(dialog --stdout --inputbox "What should this device be called? Enter the hostname:" 0 0) || exit 1
                         echo $host > /mnt/etc/hostname
-                        time=$(dialog --stdout --inputbox "What is your timezone? Enter something like 'Europe/Istanbul':" 0 0) || exit 1
-                        until [ -f /mnt/usr/share/zoneinfo/"$time" ]; do
-                            time=$(dialog --stdout --inputbox "That timezone does not exist. Enter something like 'Europe/Istanbul':" 0 0) || exit 1
+                        set --
+                        for z in $(find /usr/share/zoneinfo -mindepth 1 -maxdepth 1 -type d | sed 's#.*/##' | sort); do
+                            case "$z" in posix|Etc|right|US|Canada|Mexico|Chile|Brazil) continue ;; esac
+                            set -- "$@" "$z" ""
                         done
-                        ln -sf /usr/share/zoneinfo/$time /mnt/etc/localtime
+                        zone=$(dialog --stdout --menu "Select your zone:" 20 50 12 "$@") || exit 1
+                        path=/usr/share/zoneinfo/"$zone"
+                        while [ -d "$path" ]; do
+                            set --
+                            for z in $(ls -F --group-directories-first "$path"); do
+                                set -- "$@" "$z" ""
+                            done
+                            choice=$(dialog --stdout --menu "Select your region:" 20 50 12 "$@") || exit 1
+                            path="$path/${choice%/}"
+                        done
+                        ln -sf "$path" /mnt/etc/localtime
                         dialog --msgbox "Now, enter the root password:" 0 0
                         clear
                         until chroot /mnt passwd; do
@@ -537,21 +623,30 @@ if [ "$lang" = "en" ]; then
 fi
 if [ "$lang" = "tr" ]; then
     if [ "$uefi" = y ]; then
-        lk=$(dialog --stdout --inputbox "Klavye düzeninizi girin:" 0 0) || exit 1
-        if loadkeys $lk; then
+        set -- us "İngilizce (ABD)" trq "Türkçe (Q)"
+        for k in $(find /usr/share/kbd/keymaps/i386 -name '*.map.gz' -not -path '*/include/*' | sed 's#.*/##; s#\.map\.gz$##' | sort -u); do
+            case "$k" in us|trq) continue ;; esac
+            set -- "$@" "$k" ""
+        done
+        lk=$(dialog --stdout --menu "Klavye düzeninizi seçin:" 20 50 12 "$@") || exit 1
+        if loadkeys "$lk"; then
             dialog --msgbox "Tamam. Şimdi diskinizi cfdisk ile bölümlendirin. UEFI cihazlarda 512M boyutunda bir EFI Sistem bölümü ve bir kök (root) bölümü oluşturun.\n\nGNU GRUB kurmadan çift önyükleme (dual-boot) yapacak şekilde bölümlendirmediğiniz sürece bu işlem diskinizi silecektir. Lütfen önemli dosyalarınızı yedekleyin.\n\nBaşka bir Linux sistemiyle çift önyükleme yapıyorsanız EFI bölümü oluşturmayın. Windows ile çift önyükleme yapıyorsanız oluşturun." 0 0
-            if dialog --yesno "Başka bir işletim sistemiyle birlikte çift önyükleme (dual-boot) yapacak mısınız?" 0 0; then
-                dual=y
+            ins=$(dialog --stdout --menu "Kedi GNU/Linux'u nasıl kuracaksınız?" 0 0 3 \
+                1 "Diski değiştir" \
+                2 "Başka bir Linux sisteminin yanına kur" \
+                3 "Windows veya Linux olmayan başka bir sistemin yanına kur") || exit 1
+            case "$ins" in
+                1) dual=n ;;
+                2) dual=y grub=1 ;;
+                3) dual=y grub=2 ;;
+            esac
+            if [ "$dual" = n ]; then
+                dialog --defaultno --yesno "Sıradaki adımda cfdisk açılacak. Değişiklikleri yazarsanız seçtiğiniz disk silinecek. Önce önemli dosyalarınızı yedekleyin. Devam edilsin mi?" 0 0 || exit 1
             else
-                dual=n
-            fi
-            if [ "$dual" = y ]; then
-                grub=$(dialog --stdout --menu "Başka bir Linux sistemiyle mi, yoksa Linux olmayan bir işletim sistemiyle mi çift önyükleme yapıyorsunuz?" 0 0 2 1 "Başka bir Linux sistemi" 2 "Windows veya Linux olmayan başka bir sistem") || exit 1
-                dialog --infobox "cfdisk başlatılıyor.." 0 0
-                sleep 1
+                dialog --msgbox "Sıradaki adımda cfdisk açılacak. Yalnızca boş alanı kullanın; mevcut sistemlerinizin bölümlerini değiştirmeyin veya silmeyin. Önce önemli dosyalarınızı yedekleyin." 0 0
             fi
         else
-            dialog --msgbox "Geçersiz. Türkçe Q klavye için 'trq', standart İngilizce klavye için 'us' girin." 0 0
+            dialog --msgbox "Bu klavye düzeni yüklenemedi." 0 0
             exit 1
         fi
         sleep 2
@@ -590,11 +685,22 @@ if [ "$lang" = "tr" ]; then
                         dialog --infobox "Tamamlandı." 0 0
                         host=$(dialog --stdout --inputbox "Bu cihazın adı ne olsun? Ana bilgisayar adını (hostname) girin:" 0 0) || exit 1
                         echo $host > /mnt/etc/hostname
-                        time=$(dialog --stdout --inputbox "Saat diliminiz nedir? 'Europe/Istanbul' gibi bir şey girin:" 0 0) || exit 1
-                        until [ -f /mnt/usr/share/zoneinfo/"$time" ]; do
-                            time=$(dialog --stdout --inputbox "Böyle bir saat dilimi yok. 'Europe/Istanbul' gibi bir şey girin:" 0 0) || exit 1
+                        set --
+                        for z in $(find /usr/share/zoneinfo -mindepth 1 -maxdepth 1 -type d | sed 's#.*/##' | sort); do
+                            case "$z" in posix|Etc|right|US|Canada|Mexico|Chile|Brazil) continue ;; esac
+                            set -- "$@" "$z" ""
                         done
-                        ln -sf /usr/share/zoneinfo/$time /mnt/etc/localtime
+                        zone=$(dialog --stdout --menu "Bölgenizi seçin:" 20 50 12 "$@") || exit 1
+                        path=/usr/share/zoneinfo/"$zone"
+                        while [ -d "$path" ]; do
+                            set --
+                            for z in $(ls -F --group-directories-first "$path"); do
+                                set -- "$@" "$z" ""
+                            done
+                            choice=$(dialog --stdout --menu "Şehrinizi seçin:" 20 50 12 "$@") || exit 1
+                            path="$path/${choice%/}"
+                        done
+                        ln -sf "$path" /mnt/etc/localtime
                         dialog --msgbox "Şimdi root parolasını girin:" 0 0
                         clear
                         until chroot /mnt passwd; do
@@ -662,11 +768,22 @@ if [ "$lang" = "tr" ]; then
                         dialog --infobox "Tamamlandı." 0 0
                         host=$(dialog --stdout --inputbox "Bu cihazın adı ne olsun? Ana bilgisayar adını (hostname) girin:" 0 0) || exit 1
                         echo $host > /mnt/etc/hostname
-                        time=$(dialog --stdout --inputbox "Saat diliminiz nedir? 'Europe/Istanbul' gibi bir şey girin:" 0 0) || exit 1
-                        until [ -f /mnt/usr/share/zoneinfo/"$time" ]; do
-                            time=$(dialog --stdout --inputbox "Böyle bir saat dilimi yok. 'Europe/Istanbul' gibi bir şey girin:" 0 0) || exit 1
+                        set --
+                        for z in $(find /usr/share/zoneinfo -mindepth 1 -maxdepth 1 -type d | sed 's#.*/##' | sort); do
+                            case "$z" in posix|Etc|right|US|Canada|Mexico|Chile|Brazil) continue ;; esac
+                            set -- "$@" "$z" ""
                         done
-                        ln -sf /usr/share/zoneinfo/$time /mnt/etc/localtime
+                        zone=$(dialog --stdout --menu "Bölgenizi seçin:" 20 50 12 "$@") || exit 1
+                        path=/usr/share/zoneinfo/"$zone"
+                        while [ -d "$path" ]; do
+                            set --
+                            for z in $(ls -F --group-directories-first "$path"); do
+                                set -- "$@" "$z" ""
+                            done
+                            choice=$(dialog --stdout --menu "Şehrinizi seçin:" 20 50 12 "$@") || exit 1
+                            path="$path/${choice%/}"
+                        done
+                        ln -sf "$path" /mnt/etc/localtime
                         dialog --msgbox "Şimdi root parolasını girin:" 0 0
                         clear
                         until chroot /mnt passwd; do
@@ -745,11 +862,22 @@ if [ "$lang" = "tr" ]; then
                             dialog --infobox "Tamamlandı." 0 0
                             host=$(dialog --stdout --inputbox "Bu cihazın adı ne olsun? Ana bilgisayar adını (hostname) girin:" 0 0) || exit 1
                             echo $host > /mnt/etc/hostname
-                            time=$(dialog --stdout --inputbox "Saat diliminiz nedir? 'Europe/Istanbul' gibi bir şey girin:" 0 0) || exit 1
-                            until [ -f /mnt/usr/share/zoneinfo/"$time" ]; do
-                                time=$(dialog --stdout --inputbox "Böyle bir saat dilimi yok. 'Europe/Istanbul' gibi bir şey girin:" 0 0) || exit 1
+                            set --
+                            for z in $(find /usr/share/zoneinfo -mindepth 1 -maxdepth 1 -type d | sed 's#.*/##' | sort); do
+                                case "$z" in posix|Etc|right|US|Canada|Mexico|Chile|Brazil) continue ;; esac
+                                set -- "$@" "$z" ""
                             done
-                            ln -sf /usr/share/zoneinfo/$time /mnt/etc/localtime
+                            zone=$(dialog --stdout --menu "Bölgenizi seçin:" 20 50 12 "$@") || exit 1
+                            path=/usr/share/zoneinfo/"$zone"
+                            while [ -d "$path" ]; do
+                                set --
+                                for z in $(ls -F --group-directories-first "$path"); do
+                                    set -- "$@" "$z" ""
+                                done
+                                choice=$(dialog --stdout --menu "Şehrinizi seçin:" 20 50 12 "$@") || exit 1
+                                path="$path/${choice%/}"
+                            done
+                            ln -sf "$path" /mnt/etc/localtime
                             dialog --msgbox "Şimdi root parolasını girin:" 0 0
                             clear
                             until chroot /mnt passwd; do
@@ -795,21 +923,30 @@ if [ "$lang" = "tr" ]; then
             fi
         fi
     else
-        lk=$(dialog --stdout --inputbox "Klavye düzeninizi girin:" 0 0) || exit 1
-        if loadkeys $lk; then
+      set -- us "İngilizce (ABD)" trq "Türkçe (Q)"
+      for k in $(find /usr/share/kbd/keymaps/i386 -name '*.map.gz' -not -path '*/include/*' | sed 's#.*/##; s#\.map\.gz$##' | sort -u); do
+          case "$k" in us|trq) continue ;; esac
+          set -- "$@" "$k" ""
+      done
+      lk=$(dialog --stdout --menu "Klavye düzeninizi seçin:" 20 50 12 "$@") || exit 1
+      if loadkeys "$lk"; then
             dialog --msgbox "Tamam. Şimdi diskinizi cfdisk ile bölümlendirin. Bir adet DOS/MBR kök (root) bölümü oluşturun.\n\nÇift önyükleme (dual-boot) yapmadığınız sürece bu işlem diskinizi silecektir. Lütfen önemli dosyalarınızı yedekleyin.\n\nBu bir BIOS sistemi olduğu için EFI Sistem bölümü oluşturmanıza gerek yoktur." 0 0
-            if dialog --yesno "Başka bir işletim sistemiyle birlikte çift önyükleme (dual-boot) yapacak mısınız?" 0 0; then
-                dual=y
+            ins=$(dialog --stdout --menu "Kedi GNU/Linux'u nasıl kuracaksınız?" 0 0 3 \
+                1 "Diski değiştir" \
+                2 "Başka bir Linux sisteminin yanına kur" \
+                3 "Windows veya Linux olmayan başka bir sistemin yanına kur") || exit 1
+            case "$ins" in
+                1) dual=n ;;
+                2) dual=y grub=1 ;;
+                3) dual=y grub=2 ;;
+            esac
+            if [ "$dual" = n ]; then
+                dialog --defaultno --yesno "Sıradaki adımda cfdisk açılacak. Değişiklikleri yazarsanız seçtiğiniz disk silinecek. Önce önemli dosyalarınızı yedekleyin. Devam edilsin mi?" 0 0 || exit 1
             else
-                dual=n
-            fi
-            if [ "$dual" = y ]; then
-                grub=$(dialog --stdout --menu "Başka bir Linux sistemiyle mi, yoksa Linux olmayan bir işletim sistemiyle mi çift önyükleme yapıyorsunuz?" 0 0 2 1 "Başka bir Linux sistemi" 2 "Windows veya Linux olmayan başka bir sistem") || exit 1
-                dialog --infobox "cfdisk başlatılıyor.." 0 0
-                sleep 1
+                dialog --msgbox "Sıradaki adımda cfdisk açılacak. Yalnızca boş alanı kullanın; mevcut sistemlerinizin bölümlerini değiştirmeyin veya silmeyin. Önce önemli dosyalarınızı yedekleyin." 0 0
             fi
         else
-            dialog --msgbox "Geçersiz. Türkçe Q klavye için 'trq', standart İngilizce klavye için 'us' girin." 0 0
+            dialog --msgbox "Bu klavye düzeni yüklenemedi." 0 0
             exit 1
         fi
         sleep 2
@@ -843,11 +980,22 @@ if [ "$lang" = "tr" ]; then
                         dialog --infobox "Tamamlandı." 0 0
                         host=$(dialog --stdout --inputbox "Bu cihazın adı ne olsun? Ana bilgisayar adını (hostname) girin:" 0 0) || exit 1
                         echo $host > /mnt/etc/hostname
-                        time=$(dialog --stdout --inputbox "Saat diliminiz nedir? 'Europe/Istanbul' gibi bir şey girin:" 0 0) || exit 1
-                        until [ -f /mnt/usr/share/zoneinfo/"$time" ]; do
-                            time=$(dialog --stdout --inputbox "Böyle bir saat dilimi yok. 'Europe/Istanbul' gibi bir şey girin:" 0 0) || exit 1
+                        set --
+                        for z in $(find /usr/share/zoneinfo -mindepth 1 -maxdepth 1 -type d | sed 's#.*/##' | sort); do
+                            case "$z" in posix|Etc|right|US|Canada|Mexico|Chile|Brazil) continue ;; esac
+                            set -- "$@" "$z" ""
                         done
-                        ln -sf /usr/share/zoneinfo/$time /mnt/etc/localtime
+                        zone=$(dialog --stdout --menu "Bölgenizi seçin:" 20 50 12 "$@") || exit 1
+                        path=/usr/share/zoneinfo/"$zone"
+                        while [ -d "$path" ]; do
+                            set --
+                            for z in $(ls -F --group-directories-first "$path"); do
+                                set -- "$@" "$z" ""
+                            done
+                            choice=$(dialog --stdout --menu "Şehrinizi seçin:" 20 50 12 "$@") || exit 1
+                            path="$path/${choice%/}"
+                        done
+                        ln -sf "$path" /mnt/etc/localtime
                         dialog --msgbox "Şimdi root parolasını girin:" 0 0
                         clear
                         until chroot /mnt passwd; do
@@ -914,11 +1062,22 @@ if [ "$lang" = "tr" ]; then
                         dialog --infobox "Tamamlandı." 0 0
                         host=$(dialog --stdout --inputbox "Bu cihazın adı ne olsun? Ana bilgisayar adını (hostname) girin:" 0 0) || exit 1
                         echo $host > /mnt/etc/hostname
-                        time=$(dialog --stdout --inputbox "Saat diliminiz nedir? 'Europe/Istanbul' gibi bir şey girin:" 0 0) || exit 1
-                        until [ -f /mnt/usr/share/zoneinfo/"$time" ]; do
-                            time=$(dialog --stdout --inputbox "Böyle bir saat dilimi yok. 'Europe/Istanbul' gibi bir şey girin:" 0 0) || exit 1
+                        set --
+                        for z in $(find /usr/share/zoneinfo -mindepth 1 -maxdepth 1 -type d | sed 's#.*/##' | sort); do
+                            case "$z" in posix|Etc|right|US|Canada|Mexico|Chile|Brazil) continue ;; esac
+                            set -- "$@" "$z" ""
                         done
-                        ln -sf /usr/share/zoneinfo/$time /mnt/etc/localtime
+                        zone=$(dialog --stdout --menu "Bölgenizi seçin:" 20 50 12 "$@") || exit 1
+                        path=/usr/share/zoneinfo/"$zone"
+                        while [ -d "$path" ]; do
+                            set --
+                            for z in $(ls -F --group-directories-first "$path"); do
+                                set -- "$@" "$z" ""
+                            done
+                            choice=$(dialog --stdout --menu "Şehrinizi seçin:" 20 50 12 "$@") || exit 1
+                            path="$path/${choice%/}"
+                        done
+                        ln -sf "$path" /mnt/etc/localtime
                         dialog --msgbox "Şimdi root parolasını girin:" 0 0
                         clear
                         until chroot /mnt passwd; do
@@ -986,11 +1145,22 @@ if [ "$lang" = "tr" ]; then
                         dialog --infobox "Tamamlandı." 0 0
                         host=$(dialog --stdout --inputbox "Bu cihazın adı ne olsun? Ana bilgisayar adını (hostname) girin:" 0 0) || exit 1
                         echo $host > /mnt/etc/hostname
-                        time=$(dialog --stdout --inputbox "Saat diliminiz nedir? 'Europe/Istanbul' gibi bir şey girin:" 0 0) || exit 1
-                        until [ -f /mnt/usr/share/zoneinfo/"$time" ]; do
-                            time=$(dialog --stdout --inputbox "Böyle bir saat dilimi yok. 'Europe/Istanbul' gibi bir şey girin:" 0 0) || exit 1
+                        set --
+                        for z in $(find /usr/share/zoneinfo -mindepth 1 -maxdepth 1 -type d | sed 's#.*/##' | sort); do
+                            case "$z" in posix|Etc|right|US|Canada|Mexico|Chile|Brazil) continue ;; esac
+                            set -- "$@" "$z" ""
                         done
-                        ln -sf /usr/share/zoneinfo/$time /mnt/etc/localtime
+                        zone=$(dialog --stdout --menu "Bölgenizi seçin:" 20 50 12 "$@") || exit 1
+                        path=/usr/share/zoneinfo/"$zone"
+                        while [ -d "$path" ]; do
+                            set --
+                            for z in $(ls -F --group-directories-first "$path"); do
+                                set -- "$@" "$z" ""
+                            done
+                            choice=$(dialog --stdout --menu "Şehrinizi seçin:" 20 50 12 "$@") || exit 1
+                            path="$path/${choice%/}"
+                        done
+                        ln -sf "$path" /mnt/etc/localtime
                         dialog --msgbox "Şimdi root parolasını girin:" 0 0
                         clear
                         until chroot /mnt passwd; do
