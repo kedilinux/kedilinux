@@ -1,0 +1,43 @@
+<?xml version="1.0" ?>
+<!DOCTYPE PISI SYSTEM "https://www.pisilinux.org/projeler/pisi/pisi-spec.dtd">
+<PISI>
+    <Source>
+        <Name>kedi-desktop-icewm</Name>
+        <Homepage>https://kedilinux.org</Homepage>
+        <Packager>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Packager>
+        <License>GPLv3</License>
+        <IsA>data</IsA>
+        <Summary>Kedilinux IceWM theme</Summary>
+        <Description>Default kedilinux IceWM dark theme, keybindings, app-select, icewm menu.</Description>
+        <Archive sha1sum="ef8f789bd8444eb04cf604ff8d0d796405a194c2" type="targz">https://repo.kedilinux.org/src/kedi-desktop-icewm-1.tar.gz</Archive>
+    </Source>
+    <Package>
+        <Name>kedi-desktop-icewm</Name>
+        <RuntimeDependencies>
+                <Dependency>xorg-server</Dependency>
+                <Dependency>icewm</Dependency>
+                <Dependency>app-select</Dependency>
+                <Dependency>lxterminal</Dependency>
+                <Dependency>mousepad</Dependency>
+                <Dependency>volumeicon</Dependency>
+                <Dependency>iwd-applet-xembed</Dependency>
+                <Dependency>papirus-icon-theme</Dependency>
+        </RuntimeDependencies>
+        <Files>
+                <Path fileType="config">/etc/icewm</Path>
+                <Path fileType="data">/usr/share/backgrounds</Path>
+        </Files>
+    </Package>
+    <History>
+        <Update release="1">
+            <Date>2026-12-06</Date>
+            <Version>1</Version>
+            <Comment>First release</Comment>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Update>
+    </History>
+</PISI>
