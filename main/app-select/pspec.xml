@@ -21,12 +21,14 @@
         </BuildDependencies>
     </Source>
     <Package>
-        <Name>iwd-applet</Name>
+        <Name>app-select</Name>
         <RuntimeDependencies>
-            <Dependency>iwd</Dependency>
-            <Dependency>libnotify</Dependency>
-            <Dependency>libdbusmenu-glib</Dependency>
+            <Dependency>python3</Dependency>
+            <Dependency>python3-pyobject3</Dependency>
+            <Dependency>python3-xdg</Dependency>
             <Dependency>gtk3</Dependency>
+            <Dependency>yad</Dependency>
+            <Dependency>wmctrl</Dependency>
         </RuntimeDependencies>
         <Files>
             <Path fileType="executable">/usr/bin</Path>
@@ -38,6 +40,13 @@
         </Files>
     </Package>
     <History>
+	<Update release="2">
+            <Date>2026-12-06</Date>
+            <Version>2.4</Version>
+            <Comment>Fix name and dependecies</Comment>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Update>
         <Update release="1">
             <Date>2026-12-06</Date>
             <Version>2.4</Version>
