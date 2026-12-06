@@ -30,8 +30,10 @@
         </RuntimeDependencies>
         <Files>
             <Path fileType="executable">/usr/bin</Path>
+            <Path fileType="library">/usr/lib/app-select</Path>
+            <Path fileType="data">/usr/share/app-select</Path>
             <Path fileType="data">/usr/share/applications</Path>
-            <Path fileType="config">/etc/autostart</Path>
+            <Path fileType="localedata">/usr/share/locale</Path>
             <Path fileType="doc">/usr/share/doc</Path>
         </Files>
     </Package>
