@@ -19,6 +19,19 @@ else
     uefi=n
 fi
 
+# On machines with little RAM (under about 1.2 GB), make a 1 GB swap file on the new system.
+# It helps mkinitcpio now and pisi later (pisi needs about 300 MB to read the repo index).
+mkswapfile() {
+    if [ "$(awk '/^MemTotal:/ {print $2}' /proc/meminfo)" -lt 1200000 ]; then
+        if [ "$lang" = "tr" ]; then
+            dialog --infobox "Az bellek algılandı. Takas (swap) dosyası oluşturuluyor..." 0 0
+        else
+            dialog --infobox "Low memory detected. Creating a swap file..." 0 0
+        fi
+        fallocate -l 1G /mnt/swapfile && chmod 600 /mnt/swapfile && mkswap /mnt/swapfile >/dev/null && swapon /mnt/swapfile && echo "/swapfile  none  swap  sw  0 0" >> /mnt/etc/fstab
+    fi
+}
+
 lang=$(dialog --stdout --menu "Select language / Dil seçin" 0 0 2 \
     en "English" \
     tr "Türkçe") || exit 1
@@ -109,6 +122,7 @@ if [ "$lang" = "en" ]; then
                         exit 1
                     fi
                     dialog --infobox "Making initramfs and installing bootloader onto system if selected. Please wait, as this may take a minute." 0 0
+                    mkswapfile
                     chroot /mnt mkinitcpio -P
                     chroot /mnt grub2-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=Kedi
                     chroot /mnt grub2-install --target=x86_64-efi --efi-directory=/boot/efi --removable
@@ -116,6 +130,7 @@ if [ "$lang" = "en" ]; then
                     if [ -f /mnt/etc/init.d/lightdm ]; then
                         chroot /mnt rc-update add lightdm default
                     fi
+                    swapoff /mnt/swapfile 2>/dev/null
                     umount -R /mnt
                     dialog --msgbox "Installation finished. You can reboot into your Kedi GNU/Linux system now. (reboot)" 0 0
                 else
@@ -179,11 +194,13 @@ if [ "$lang" = "en" ]; then
                         exit 1
                     fi
                     dialog --infobox "Making initramfs. Please wait, as this may take a minute." 0 0
+                    mkswapfile
                     chroot /mnt mkinitcpio -P
                     dialog --msgbox "Run os-prober and grub/grub2-mkconfig on your existing Linux system in order to add a Kedi GNU/Linux entry to GRUB." 0 0
                     if [ -f /mnt/etc/init.d/lightdm ]; then
                         chroot /mnt rc-update add lightdm default
                     fi
+                    swapoff /mnt/swapfile 2>/dev/null
                     umount -R /mnt
                     sleep 0.5
                     dialog --msgbox "Installation finished. You can now reboot to your new Kedi Linux system." 0 0
@@ -260,6 +277,7 @@ if [ "$lang" = "en" ]; then
                             exit 1
                         fi
                         dialog --infobox "Making initramfs and installing bootloader onto system if selected. Please wait, as this may take a minute." 0 0
+                        mkswapfile
                         chroot /mnt mkinitcpio -P
                         chroot /mnt grub2-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=Kedi
                         echo "GRUB_DISABLE_OS_PROBER=false" >> /mnt/etc/default/grub
@@ -267,6 +285,7 @@ if [ "$lang" = "en" ]; then
                         if [ -f /mnt/etc/init.d/lightdm ]; then
                             chroot /mnt rc-update add lightdm default
                         fi
+                        swapoff /mnt/swapfile 2>/dev/null
                         umount -R /mnt
                         dialog --msgbox "Installation finished. You can reboot into your Kedi GNU/Linux system now. (reboot)" 0 0
                     else
@@ -356,12 +375,14 @@ if [ "$lang" = "en" ]; then
                         exit 1
                     fi
                     dialog --infobox "Making initramfs and installing bootloader onto system. Please wait, as this may take a minute." 0 0
+                    mkswapfile
                     chroot /mnt mkinitcpio -P
                     chroot /mnt grub2-install --target=i386-pc /dev/$drv
                     chroot /mnt grub2-mkconfig -o /boot/grub2/grub.cfg
                     if [ -f /mnt/etc/init.d/lightdm ]; then
                         chroot /mnt rc-update add lightdm default
                     fi
+                    swapoff /mnt/swapfile 2>/dev/null
                     umount -R /mnt
                     dialog --msgbox "Installation finished. You can reboot into your Kedi GNU/Linux system now. (reboot)" 0 0
                 else
@@ -425,11 +446,13 @@ if [ "$lang" = "en" ]; then
                         exit 1
                     fi
                     dialog --infobox "Making initramfs. Please wait, as this may take a minute." 0 0
+                    mkswapfile
                     chroot /mnt mkinitcpio -P
                     dialog --msgbox "Run os-prober and grub/grub2-mkconfig on your existing Linux system in order to add a Kedi GNU/Linux entry to GRUB." 0 0
                     if [ -f /mnt/etc/init.d/lightdm ]; then
                         chroot /mnt rc-update add lightdm default
                     fi
+                    swapoff /mnt/swapfile 2>/dev/null
                     umount -R /mnt
                     sleep 0.5
                     dialog --msgbox "Installation finished. You can now reboot to your new Kedi Linux system." 0 0
@@ -491,6 +514,7 @@ if [ "$lang" = "en" ]; then
                         dialog --infobox "Setting keymap" 0 0
                         sed -i "s/^keymap=.*/keymap=\"$lk\"/" /mnt/etc/conf.d/keymaps
                         dialog --infobox "Making initramfs and installing bootloader onto system. Please wait, as this may take a minute." 0 0
+                        mkswapfile
                         chroot /mnt mkinitcpio -P
                         disk=$(lsblk -no pkname /dev/"$root")
                         chroot /mnt grub2-install --target=i386-pc /dev/"$disk"
@@ -499,6 +523,7 @@ if [ "$lang" = "en" ]; then
                         if [ -f /mnt/etc/init.d/lightdm ]; then
                             chroot /mnt rc-update add lightdm default
                         fi
+                        swapoff /mnt/swapfile 2>/dev/null
                         umount -R /mnt
                         dialog --msgbox "Installation finished. You can reboot into your Kedi GNU/Linux system now. (reboot)" 0 0
                     else
@@ -596,6 +621,7 @@ if [ "$lang" = "tr" ]; then
                         exit 1
                     fi
                     dialog --infobox "initramfs oluşturuluyor ve önyükleyici sisteme kuruluyor. Lütfen bekleyin, bu işlem bir dakika sürebilir." 0 0
+                    mkswapfile
                     chroot /mnt mkinitcpio -P
                     chroot /mnt grub2-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=Kedi
                     chroot /mnt grub2-install --target=x86_64-efi --efi-directory=/boot/efi --removable
@@ -603,6 +629,7 @@ if [ "$lang" = "tr" ]; then
                     if [ -f /mnt/etc/init.d/lightdm ]; then
                         chroot /mnt rc-update add lightdm default
                     fi
+                    swapoff /mnt/swapfile 2>/dev/null
                     umount -R /mnt
                     dialog --msgbox "Kurulum tamamlandı. Artık Kedi GNU/Linux sisteminizi yeniden başlatabilirsiniz. (reboot)" 0 0
                 else
@@ -666,11 +693,13 @@ if [ "$lang" = "tr" ]; then
                         exit 1
                     fi
                     dialog --infobox "initramfs oluşturuluyor. Lütfen bekleyin, bu işlem bir dakika sürebilir." 0 0
+                    mkswapfile
                     chroot /mnt mkinitcpio -P
                     dialog --msgbox "GRUB'a Kedi GNU/Linux girdisi eklemek için mevcut Linux sisteminizde os-prober ve grub/grub2-mkconfig komutlarını çalıştırın." 0 0
                     if [ -f /mnt/etc/init.d/lightdm ]; then
                         chroot /mnt rc-update add lightdm default
                     fi
+                    swapoff /mnt/swapfile 2>/dev/null
                     umount -R /mnt
                     sleep 0.5
                     dialog --msgbox "Kurulum tamamlandı. Artık yeni Kedi Linux sisteminizi yeniden başlatabilirsiniz." 0 0
@@ -747,6 +776,7 @@ if [ "$lang" = "tr" ]; then
                             exit 1
                         fi
                         dialog --infobox "initramfs oluşturuluyor ve önyükleyici sisteme kuruluyor. Lütfen bekleyin, bu işlem bir dakika sürebilir." 0 0
+                        mkswapfile
                         chroot /mnt mkinitcpio -P
                         chroot /mnt grub2-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=Kedi
                         echo "GRUB_DISABLE_OS_PROBER=false" >> /mnt/etc/default/grub
@@ -754,6 +784,7 @@ if [ "$lang" = "tr" ]; then
                         if [ -f /mnt/etc/init.d/lightdm ]; then
                             chroot /mnt rc-update add lightdm default
                         fi
+                        swapoff /mnt/swapfile 2>/dev/null
                         umount -R /mnt
                         dialog --msgbox "Kurulum tamamlandı. Artık Kedi GNU/Linux sisteminizi yeniden başlatabilirsiniz. (reboot)" 0 0
                     else
@@ -843,12 +874,14 @@ if [ "$lang" = "tr" ]; then
                         exit 1
                     fi
                     dialog --infobox "initramfs oluşturuluyor ve önyükleyici sisteme kuruluyor. Lütfen bekleyin, bu işlem bir dakika sürebilir." 0 0
+                    mkswapfile
                     chroot /mnt mkinitcpio -P
                     chroot /mnt grub2-install --target=i386-pc /dev/$drv
                     chroot /mnt grub2-mkconfig -o /boot/grub2/grub.cfg
                     if [ -f /mnt/etc/init.d/lightdm ]; then
                         chroot /mnt rc-update add lightdm default
                     fi
+                    swapoff /mnt/swapfile 2>/dev/null
                     umount -R /mnt
                     dialog --msgbox "Kurulum tamamlandı. Artık Kedi GNU/Linux sisteminizi yeniden başlatabilirsiniz. (reboot)" 0 0
                 else
@@ -912,11 +945,13 @@ if [ "$lang" = "tr" ]; then
                         exit 1
                     fi
                     dialog --infobox "initramfs oluşturuluyor. Lütfen bekleyin, bu işlem bir dakika sürebilir." 0 0
+                    mkswapfile
                     chroot /mnt mkinitcpio -P
                     dialog --msgbox "GRUB'a Kedi GNU/Linux girdisi eklemek için mevcut Linux sisteminizde os-prober ve grub/grub2-mkconfig komutlarını çalıştırın." 0 0
                     if [ -f /mnt/etc/init.d/lightdm ]; then
                         chroot /mnt rc-update add lightdm default
                     fi
+                    swapoff /mnt/swapfile 2>/dev/null
                     umount -R /mnt
                     sleep 0.5
                     dialog --msgbox "Kurulum tamamlandı. Artık yeni Kedi Linux sisteminizi yeniden başlatabilirsiniz." 0 0
@@ -978,6 +1013,7 @@ if [ "$lang" = "tr" ]; then
                         dialog --infobox "Klavye düzeni ayarlanıyor" 0 0
                         sed -i "s/^keymap=.*/keymap=\"$lk\"/" /mnt/etc/conf.d/keymaps
                         dialog --infobox "initramfs oluşturuluyor ve önyükleyici sisteme kuruluyor. Lütfen bekleyin, bu işlem bir dakika sürebilir." 0 0
+                        mkswapfile
                         chroot /mnt mkinitcpio -P
                         disk=$(lsblk -no pkname /dev/"$root")
                         chroot /mnt grub2-install --target=i386-pc /dev/"$disk"
@@ -991,6 +1027,7 @@ if [ "$lang" = "tr" ]; then
                         if [ -f /mnt/etc/init.d/lightdm ]; then
                             chroot /mnt rc-update add lightdm default
                         fi
+                        swapoff /mnt/swapfile 2>/dev/null
                         umount -R /mnt
                         dialog --msgbox "Kurulum tamamlandı. Artık Kedi GNU/Linux sisteminizi yeniden başlatabilirsiniz. (reboot)" 0 0
                     else
