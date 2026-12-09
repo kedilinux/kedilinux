@@ -1170,7 +1170,7 @@ if [ "$lang" = "tr" ]; then
         done
         lk=$(dialog --stdout --menu "Klavye düzeninizi seçin:" 20 50 12 "$@") || exit 1
         if loadkeys "$lk"; then
-            dialog --msgbox "Tamam. Şimdi diskinizi nasıl bölümlendireceğinizi seçeceksiniz. UEFI cihazlarda cfdisk kullanırsanız 512M boyutunda bir EFI Sistem bölümü ve bir kök (root) bölümü oluşturun.\n\nGNU GRUB kurmayıp çift önyükleme (dual-boot) yapacak şekilde bölümlendirmediğiniz sürece bu işlem diskinizi silecektir. Lütfen önemli dosyalarınızı yedekleyin.\n\nBaşka bir sistemin yanına kuruyorsanız yeni bir EFI bölümü oluşturmayın: kurulum programı mevcut olanı kullanacak." 0 0
+            dialog --msgbox "Tamam. Şimdi diskinizi nasıl bölümlendireceğinizi seçeceksiniz. UEFI cihazlarda cfdisk kullanırsanız 512M boyutunda bir EFI Sistem bölümü ve bir root bölümü oluşturun.\n\nGNU GRUB kurmayıp çift önyükleme (dual-boot) yapacak şekilde bölümlendirmediğiniz sürece bu işlem diskinizi silecektir. Lütfen önemli dosyalarınızı yedekleyin.\n\nBaşka bir sistemin yanına kuruyorsanız yeni bir EFI bölümü oluşturmayın: kurulum programı mevcut olanı kullanacak." 0 0
             ins=$(dialog --stdout --menu "Kedi GNU/Linux'u nasıl kuracaksınız?" 0 0 3 \
                 1 "Diski sil" \
                 2 "Başka bir Linux sisteminin yanına kur" \
@@ -1755,7 +1755,7 @@ if [ "$lang" = "tr" ]; then
       done
       lk=$(dialog --stdout --menu "Klavye düzeninizi seçin:" 20 50 12 "$@") || exit 1
       if loadkeys "$lk"; then
-            dialog --msgbox "Tamam. Şimdi diskinizi nasıl bölümlendireceğinizi seçeceksiniz. cfdisk kullanırsanız bir adet DOS/MBR kök (root) bölümü oluşturun.\n\nÇift önyükleme (dual-boot) yapmadığınız sürece bu işlem diskinizi silecektir. Lütfen önemli dosyalarınızı yedekleyin.\n\nBu bir BIOS sistemi olduğu için EFI Sistem bölümü oluşturmanıza gerek yoktur." 0 0
+            dialog --msgbox "Tamam. Şimdi diskinizi nasıl bölümlendireceğinizi seçeceksiniz. cfdisk kullanırsanız bir adet DOS/MBR root bölümü oluşturun.\n\nÇift önyükleme (dual-boot) yapmadığınız sürece bu işlem diskinizi silecektir. Lütfen önemli dosyalarınızı yedekleyin.\n\nBu bir BIOS sistemi olduğu için EFI Sistem bölümü oluşturmanıza gerek yoktur." 0 0
             ins=$(dialog --stdout --menu "Kedi GNU/Linux'u nasıl kuracaksınız?" 0 0 3 \
                 1 "Diski sil" \
                 2 "Başka bir Linux sisteminin yanına kur" \
