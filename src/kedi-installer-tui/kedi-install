@@ -1,17 +1,15 @@
 #!/bin/sh
 #
-# Licensed under the GNU General Public License, version 3.
-# See https://www.gnu.org/licenses/gpl-3.0.en.html
+# Licensed under the GNU General Public License, Version 3.
+# See the file https://www.gnu.org/licenses/gpl-3.0.en.html
 #
 #   ^ ^
 #  =   =   Kedi GNU/Linux
 #
-# Bilingual TUI Void-style installer for Kedi GNU/Linux. 
-# This is preinstalled on IceWM ISOs, but must be installed manually for base or LXQt ISOs otherwise.
+# TUI Void-style installer for Kedi GNU/Linux. Please report any issue on GitHub: https://github.com/kedilinux
+# This is preinstalled on IceWM ISOs, but must be installed manually for base otherwise.
 # This works on both Base and IceWM ISOs, as it detects if lightdm is already copied to the selected drive,
-# and adds it to the default runlevel if it is.
-# There may be some improvements to this script in the future, such as automatic disk detection or 
-# automatic partitioning with fdisk if the user selects to replace the disk.
+# and adds it to the default runlevel if it is. It is not recommended to run from a tty on an LXQt ISO.
 
 if [ -d /sys/firmware/efi ]; then
     uefi=y
@@ -19,12 +17,11 @@ else
     uefi=n
 fi
 
-# On machines with little RAM (under about 1.2 GB), make a 1 GB swap file on the new system.
-# It helps mkinitcpio now and pisi later (pisi needs about 300 MB to read the repo index).
+# Pisi package manager is killed by OOM Killer on 512mb devices if there is no swapfile on updates and new package installations
 mkswapfile() {
     if [ "$(awk '/^MemTotal:/ {print $2}' /proc/meminfo)" -lt 1200000 ]; then
         if [ "$lang" = "tr" ]; then
-            dialog --infobox "Az bellek algılandı. Takas (swap) dosyası oluşturuluyor..." 0 0
+            dialog --infobox "Düşük RAM algılandı. swap dosyası oluşturuluyor..." 0 0
             sleep 1
         else
             dialog --infobox "Low memory detected. Creating a swap file..." 0 0
@@ -33,10 +30,28 @@ mkswapfile() {
         fallocate -l 1G /mnt/swapfile && chmod 600 /mnt/swapfile && mkswap /mnt/swapfile >/dev/null && swapon /mnt/swapfile && echo "/swapfile  none  swap  sw  0 0" >> /mnt/etc/fstab
     fi
 }
+# Unmount /mnt before exit 1
+cleanup () {
+    if mountpoint -q /mnt; then
+        swapoff /mnt/swapfile 2>/dev/null
+        umount -R /mnt
+    fi
+}
+trap 'cleanup' EXIT
 
-lang=$(dialog --stdout --menu "Select language / Dil seçin" 0 0 2 \
+live=$(findmnt -no SOURCE /run/pisilive/medium 2>/dev/null)
+live=${live#/dev/}
+livedisk=$(lsblk -dno PKNAME /dev/"$live" 2>/dev/null)
+if [ -z "$livedisk" ]; then
+    livedisk=$live
+fi
+
+lang=$(dialog --stdout --menu "Select language - Dil seçin" 0 0 2 \
     en "English" \
     tr "Türkçe") || exit 1
+if [ "$lang" = "tr" ]; then
+    setfont lat5u-16 2>/dev/null
+fi
 
 if [ "$lang" = "en" ]; then
     if [ "$uefi" = y ]; then
@@ -47,7 +62,7 @@ if [ "$lang" = "en" ]; then
         done
         lk=$(dialog --stdout --menu "Select your keyboard layout:" 20 50 12 "$@") || exit 1
         if loadkeys "$lk"; then
-            dialog --msgbox "Done. Next, partition your disk with cfdisk. On UEFI devices, make a 512M EFI System partition, as well as a root partition.\n\nUnless you partition so as to not install GNU GRUB and dual-boot, this will erase your disk. Please back up important files.\n\nIf you are dual booting with another linux system, do not make an EFI partition. If you are dualbooting with windows, do so." 0 0
+            dialog --msgbox "Done. Next, you will choose how to partition your disk. If you use cfdisk on a UEFI device, make a 512M EFI System partition, as well as a root partition.\n\nUnless you partition so as to not install GNU GRUB and dual-boot, this will erase your disk. Please back up important files.\n\nIf you install alongside another system, do not make a new EFI partition: the installer will use the existing one." 0 0
             ins=$(dialog --stdout --menu "How will you install Kedi GNU/Linux?" 0 0 3 \
                 1 "Replace disk" \
                 2 "Install alongside another Linux system" \
@@ -58,7 +73,7 @@ if [ "$lang" = "en" ]; then
                 3) dual=y grub=2 ;;
             esac
             if [ "$dual" = n ]; then
-                dialog --defaultno --yesno "cfdisk will open next. If you write the changes, the disk you choose will be erased. Back up your important files first. Continue?" 0 0 || exit 1
+                dialog --defaultno --yesno "The disk you choose will be erased. Back up your important files first. Continue?" 0 0 || exit 1
             else
                 dialog --msgbox "cfdisk will open next. Only use the free space, and do not change or delete the partitions of your existing systems. Back up your important files first." 0 0
             fi
@@ -68,9 +83,60 @@ if [ "$lang" = "en" ]; then
         fi
         sleep 2
         if [ "$dual" = n ]; then
-            if cfdisk; then
-                drv=$(dialog --stdout --inputbox "Enter the drive you will install Kedi GNU/Linux onto. It should be something like 'sda': " 0 0) || exit 1
-                case "$drv" in *[0-9]) pp=p ;; *) pp= ;; esac
+            set --
+            for d in $(lsblk -dno NAME -e 1,7,11); do
+                if [ "$d" = "$livedisk" ]; then
+                    continue
+                fi
+                size=$(lsblk -dno SIZE /dev/"$d")
+                model=$(lsblk -dno MODEL /dev/"$d")
+                set -- "$@" "$d" "$size $model"
+            done
+            drv=$(dialog --stdout --menu "Select the drive to install Kedi GNU/Linux onto:" 0 0 5 "$@") || exit 1
+            case "$drv" in *[0-9]) pp=p ;; *) pp= ;; esac
+            part=$(dialog --stdout --menu "Partition manually with cfdisk, or automatically make a 512MB EFI System Partition along with a root partition with sfdisk" 0 0 2 \
+                auto "Automatic partitioning" \
+                manual "Manual partitioning") || exit 1
+
+            parted=
+            if [ "$part" = "manual" ]; then
+                if cfdisk /dev/"$drv"; then
+                    udevadm settle
+                    part1=$(lsblk -dno PARTTYPE /dev/"$drv$pp"1 2>/dev/null)
+                    part2=$(lsblk -dno PARTTYPE /dev/"$drv$pp"2 2>/dev/null)
+
+                    if [ "$part1" = "c12a7328-f81f-11d2-ba4b-00a0c93ec93b" ] && [ "$part2" = "0fc63daf-8483-4772-8e79-3d69d8477de4" ]; then
+                        parted=y
+                    else
+                        oparted=n
+                    fi
+                else
+                    mparted=n
+                fi
+            else
+                dialog --infobox "Partitioning disk" 0 0
+                if printf 'label: gpt\nsize=512M, type=U\nsize=+, type=L\n' | sfdisk -w always -W always /dev/"$drv"; then
+                    parted=y
+                else
+                    aparted=n
+                fi
+            fi
+            if [ "$aparted" = "n" ]; then
+                dialog --msgbox "Automatic partitioning failed. Run this installer again with 'Manual partitioning', with kedi-install" 0 0
+                sleep 5
+                exit 1
+            fi
+            if [ "$mparted" = "n" ]; then
+                dialog --msgbox "Manual partitioning failed. Run this installer again with kedi-install" 0 0
+                sleep 5
+                exit 1
+            fi
+            if [ "$oparted" = "n" ]; then
+                dialog --msgbox "The partitions are in the wrong order. Partition 1 must be the EFI System partition and partition 2 the root partition (type Linux filesystem). Run this installer again (kedi-install) and partition the disk in that order" 0 0
+                exit 1
+            fi
+            if [ "$parted" = "y" ]; then
+                udevadm settle
                     if [ "$(lsblk -dno TYPE /dev/"$drv" 2>/dev/null)" = disk ]; then
                         mkfs.vfat -F 32 /dev/"$drv$pp"1
                         mkfs.ext4 -L kedi /dev/"$drv$pp"2
@@ -100,8 +166,17 @@ if [ "$lang" = "en" ]; then
                         chroot /mnt userdel -r kedi
                         chroot /mnt rm -f /etc/mkinitcpio-live.conf /boot/initrd.live /usr/lib/initcpio/install/pisilive /usr/lib/initcpio/hooks/pisilive
                         dialog --infobox "Done." 0 0
-                        host=$(dialog --stdout --inputbox "What should this device be called? Enter the hostname:" 0 0) || exit 1
-                        echo $host > /mnt/etc/hostname
+                        dialog --infobox "Making initramfs. Please wait, as this may take a minute." 0 0
+                        mkswapfile
+                        chroot /mnt mkinitcpio -P
+                        while true; do
+                            host=$(dialog --stdout --inputbox "What should this device be called? Enter the hostname:" 0 0) || exit 1
+                            case "$host" in
+                                ""|-*|*[!a-zA-Z0-9-]*) dialog --msgbox "Invalid hostname. Use only letters, digits and '-', and do not start with '-'. Try again" 0 0 ;;
+                                *) break ;;
+                            esac
+                        done
+                        echo "$host" > /mnt/etc/hostname
                         set --
                         for z in $(find /usr/share/zoneinfo -mindepth 1 -maxdepth 1 -type d | sed 's#.*/##' | sort); do
                             case "$z" in posix|Etc|right|US|Canada|Mexico|Chile|Brazil) continue ;; esac
@@ -118,24 +193,45 @@ if [ "$lang" = "en" ]; then
                             path="$path/${choice%/}"
                         done
                         ln -sf "$path" /mnt/etc/localtime
-                        dialog --msgbox "Now, enter the root password:" 0 0
-                        clear
-                        until chroot /mnt passwd; do
-                            dialog --msgbox "The passwords did not match. Try again." 0 0
-                            clear
+                        while true; do
+                            rp=$(dialog --stdout --insecure --passwordbox "Enter the root password:" 0 0) || exit 1
+                            rp2=$(dialog --stdout --insecure --passwordbox "Enter it again" 0 0) || exit 1
+                            if [ -n "$rp" ]; then
+                                if [ "$rp" = "$rp2" ]; then
+                                    break
+                                fi
+                            else
+                                dialog --msgbox "The password cannot be empty. Try again" 0 0
+                                continue
+                            fi
+                            dialog --msgbox "The passwords do not match. Try again" 0 0
                         done
-                        user=$(dialog --stdout --inputbox "Create a user. What should this user be called?:" 0 0) || exit 1
-                        if chroot /mnt useradd -m -G wheel,users,audio,video -s /bin/bash $user; then
-                            dialog --msgbox "Enter the password for this user." 0 0
-                            clear
-                            until chroot /mnt passwd $user; do
-                                dialog --msgbox "The passwords did not match. Try again." 0 0
-                                clear
-                            done
-                        else
-                            dialog --msgbox "Invalid username" 0 0
-                            exit 1
-                        fi
+                        printf 'root:%s\n' "$rp" | chroot /mnt chpasswd
+                        while true; do
+                            user=$(dialog --stdout --inputbox "Create a user. What should this user be called?:" 0 0) || exit 1
+                            case "$user" in
+                                ""|[!a-z_]*|*[!a-z0-9_-]*) dialog --msgbox "Invalid username. Use only lowercase letters, digits, '_' and '-', and start with a letter or '_'. Try again" 0 0 ;;
+                                *)
+                                    if chroot /mnt useradd -m -G wheel,users,audio,video -s /bin/bash "$user"; then
+                                        break
+                                    fi
+                                    dialog --msgbox "Could not create the user '$user'. Try another name" 0 0 ;;
+                            esac
+                        done
+                        while true; do
+                            up=$(dialog --stdout --insecure --passwordbox "Enter the password for '$user':" 0 0) || exit 1
+                            up2=$(dialog --stdout --insecure --passwordbox "Enter it again" 0 0) || exit 1
+                            if [ -n "$up" ]; then
+                                if [ "$up" = "$up2" ]; then
+                                    break
+                                fi
+                            else
+                                dialog --msgbox "The password cannot be empty. Try again" 0 0
+                                continue
+                            fi
+                            dialog --msgbox "The passwords do not match. Try again" 0 0
+                        done
+                        printf '%s:%s\n' "$user" "$up" | chroot /mnt chpasswd
                         dialog --infobox "Setting keymap" 0 0
                         sed -i "s/^keymap=.*/keymap=\"$lk\"/" /mnt/etc/conf.d/keymaps
                     else
@@ -143,9 +239,7 @@ if [ "$lang" = "en" ]; then
                         sleep 1
                         exit 1
                     fi
-                    dialog --infobox "Making initramfs and installing bootloader onto system if selected. Please wait, as this may take a minute." 0 0
-                    mkswapfile
-                    chroot /mnt mkinitcpio -P
+                    dialog --infobox "Installing bootloader onto system if selected. Please wait, as this may take a minute." 0 0
                     chroot /mnt grub2-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=Kedi
                     chroot /mnt grub2-install --target=x86_64-efi --efi-directory=/boot/efi --removable
                     chroot /mnt grub2-mkconfig -o /boot/grub2/grub.cfg
@@ -155,15 +249,39 @@ if [ "$lang" = "en" ]; then
                     swapoff /mnt/swapfile 2>/dev/null
                     umount -R /mnt
                     dialog --msgbox "Installation finished. You can reboot into your Kedi GNU/Linux system now. (reboot)" 0 0
-                else
-                    dialog --msgbox "An error occurred in cfdisk. Try again" 0 0
-                    sleep 2
-                    exit 1
             fi
         fi
         if [ "$grub" = 1 ]; then
-            if cfdisk; then
-                root=$(dialog --stdout --inputbox "Enter the partition you made for Kedi (e.g. sda5, or nvme0n1p5):" 0 0) || exit 1
+            set --
+            for d in $(lsblk -dno NAME -e 1,7,11); do
+                if [ "$d" = "$livedisk" ]; then
+                    continue
+                fi
+                size=$(lsblk -dno SIZE /dev/"$d")
+                model=$(lsblk -dno MODEL /dev/"$d")
+                set -- "$@" "$d" "$size $model"
+            done
+            drv=$(dialog --stdout --menu "Select the drive to partition:" 0 0 5 "$@") || exit 1
+            if cfdisk /dev/"$drv"; then
+                udevadm settle
+                set --
+                for r in $(lsblk -lno NAME /dev/"$drv"); do
+                    rtype=$(lsblk -dno TYPE /dev/"$r")
+                    if [ "$rtype" != "part" ]; then
+                        continue
+                    fi
+                    fstype=$(lsblk -dno FSTYPE /dev/"$r")
+                    size=$(lsblk -dno SIZE /dev/"$r")
+                    if [ -z "$fstype" ]; then
+                        fstype="Unformatted"
+                    fi
+                    set -- "$@" "$r" "$size $fstype"
+                done
+                if [ $# -eq 0 ]; then
+                    dialog --msgbox "No partitions were found on this disk. Run the installer again and create them in cfdisk" 0 0
+                    exit 1
+                fi
+                root=$(dialog --stdout --menu "Select the partition you made for the root volume:" 0 0 5 "$@") || exit 1
                     if [ "$(lsblk -dno TYPE /dev/"$root" 2>/dev/null)" = part ]; then
                         mkfs.ext4 -L kedi /dev/"$root"
                         mount /dev/"$root" /mnt
@@ -183,8 +301,17 @@ if [ "$lang" = "en" ]; then
                         chroot /mnt userdel -r kedi
                         chroot /mnt rm -f /etc/mkinitcpio-live.conf /boot/initrd.live /usr/lib/initcpio/install/pisilive /usr/lib/initcpio/hooks/pisilive
                         dialog --infobox "Done." 0 0
-                        host=$(dialog --stdout --inputbox "What should this device be called? Enter the hostname:" 0 0) || exit 1
-                        echo $host > /mnt/etc/hostname
+                        dialog --infobox "Making initramfs. Please wait, as this may take a minute." 0 0
+                        mkswapfile
+                        chroot /mnt mkinitcpio -P
+                        while true; do
+                            host=$(dialog --stdout --inputbox "What should this device be called? Enter the hostname:" 0 0) || exit 1
+                            case "$host" in
+                                ""|-*|*[!a-zA-Z0-9-]*) dialog --msgbox "Invalid hostname. Use only letters, digits and '-', and do not start with '-'. Try again" 0 0 ;;
+                                *) break ;;
+                            esac
+                        done
+                        echo "$host" > /mnt/etc/hostname
                         set --
                         for z in $(find /usr/share/zoneinfo -mindepth 1 -maxdepth 1 -type d | sed 's#.*/##' | sort); do
                             case "$z" in posix|Etc|right|US|Canada|Mexico|Chile|Brazil) continue ;; esac
@@ -201,24 +328,45 @@ if [ "$lang" = "en" ]; then
                             path="$path/${choice%/}"
                         done
                         ln -sf "$path" /mnt/etc/localtime
-                        dialog --msgbox "Now, enter the root password:" 0 0
-                        clear
-                        until chroot /mnt passwd; do
-                            dialog --msgbox "The passwords did not match. Try again." 0 0
-                            clear
+                        while true; do
+                            rp=$(dialog --stdout --insecure --passwordbox "Enter the root password:" 0 0) || exit 1
+                            rp2=$(dialog --stdout --insecure --passwordbox "Enter it again" 0 0) || exit 1
+                            if [ -n "$rp" ]; then
+                                if [ "$rp" = "$rp2" ]; then
+                                    break
+                                fi
+                            else
+                                dialog --msgbox "The password cannot be empty. Try again" 0 0
+                                continue
+                            fi
+                            dialog --msgbox "The passwords do not match. Try again" 0 0
                         done
-                        user=$(dialog --stdout --inputbox "Create a user. What should this user be called?:" 0 0) || exit 1
-                        if chroot /mnt useradd -m -G wheel,users,audio,video -s /bin/bash $user; then
-                            dialog --msgbox "Enter the password for this user." 0 0
-                            clear
-                            until chroot /mnt passwd $user; do
-                                dialog --msgbox "The passwords did not match. Try again." 0 0
-                                clear
-                            done
-                        else
-                            dialog --msgbox "Invalid username" 0 0
-                            exit 1
-                        fi
+                        printf 'root:%s\n' "$rp" | chroot /mnt chpasswd
+                        while true; do
+                            user=$(dialog --stdout --inputbox "Create a user. What should this user be called?:" 0 0) || exit 1
+                            case "$user" in
+                                ""|[!a-z_]*|*[!a-z0-9_-]*) dialog --msgbox "Invalid username. Use only lowercase letters, digits, '_' and '-', and start with a letter or '_'. Try again" 0 0 ;;
+                                *)
+                                    if chroot /mnt useradd -m -G wheel,users,audio,video -s /bin/bash "$user"; then
+                                        break
+                                    fi
+                                    dialog --msgbox "Could not create the user '$user'. Try another name" 0 0 ;;
+                            esac
+                        done
+                        while true; do
+                            up=$(dialog --stdout --insecure --passwordbox "Enter the password for '$user':" 0 0) || exit 1
+                            up2=$(dialog --stdout --insecure --passwordbox "Enter it again" 0 0) || exit 1
+                            if [ -n "$up" ]; then
+                                if [ "$up" = "$up2" ]; then
+                                    break
+                                fi
+                            else
+                                dialog --msgbox "The password cannot be empty. Try again" 0 0
+                                continue
+                            fi
+                            dialog --msgbox "The passwords do not match. Try again" 0 0
+                        done
+                        printf '%s:%s\n' "$user" "$up" | chroot /mnt chpasswd
                         dialog --infobox "Setting keymap" 0 0
                         sed -i "s/^keymap=.*/keymap=\"$lk\"/" /mnt/etc/conf.d/keymaps
                     else
@@ -226,9 +374,6 @@ if [ "$lang" = "en" ]; then
                         sleep 1
                         exit 1
                     fi
-                    dialog --infobox "Making initramfs. Please wait, as this may take a minute." 0 0
-                    mkswapfile
-                    chroot /mnt mkinitcpio -P
                     dialog --msgbox "Run os-prober and grub/grub2-mkconfig on your existing Linux system in order to add a Kedi GNU/Linux entry to GRUB." 0 0
                     if [ -f /mnt/etc/init.d/lightdm ]; then
                         chroot /mnt rc-update add lightdm default
@@ -244,12 +389,68 @@ if [ "$lang" = "en" ]; then
             fi
         fi
         if [ "$grub" = 2 ]; then
-            if cfdisk; then
-                root=$(dialog --stdout --inputbox "Enter the partition you made for Kedi (e.g. sda5, or nvme0n1p5):" 0 0) || exit 1
-                efi=$(dialog --stdout --inputbox "Enter the EFI system partition you created for Kedi, DO NOT enter the existing one: (e.g. sda1, or nvme0n1p1):" 0 0) || exit 1
+            set --
+            for d in $(lsblk -dno NAME -e 1,7,11); do
+                if [ "$d" = "$livedisk" ]; then
+                    continue
+                fi
+                size=$(lsblk -dno SIZE /dev/"$d")
+                model=$(lsblk -dno MODEL /dev/"$d")
+                set -- "$@" "$d" "$size $model"
+            done
+            drv=$(dialog --stdout --menu "Select the drive to partition:" 0 0 5 "$@") || exit 1
+            if cfdisk /dev/"$drv"; then
+                udevadm settle
+                set --
+                for r in $(lsblk -lno NAME /dev/"$drv"); do
+                    rtype=$(lsblk -dno TYPE /dev/"$r")
+                    if [ "$rtype" != "part" ]; then
+                        continue
+                    fi
+                    fstype=$(lsblk -dno FSTYPE /dev/"$r")
+                    size=$(lsblk -dno SIZE /dev/"$r")
+                    if [ -z "$fstype" ]; then
+                        fstype="Unformatted"
+                    fi
+                    set -- "$@" "$r" "$size $fstype"
+                done
+                if [ $# -eq 0 ]; then
+                    dialog --msgbox "No partitions were found on this disk. Run the installer again and create them in cfdisk" 0 0
+                    exit 1
+                fi
+                root=$(dialog --stdout --menu "Select the partition you made for the root volume:" 0 0 5 "$@") || exit 1
+                efi=
+                live=$(findmnt -no SOURCE /run/pisilive/medium 2>/dev/null)
+                live=${live#/dev/}
+                livedisk=$(lsblk -dno PKNAME /dev/"$live" 2>/dev/null)
+                if [ -z "$livedisk" ]; then
+                    livedisk=$live
+                fi
+                set --
+                for e in $(lsblk -lno NAME); do
+                    ptype=$(lsblk -dlno PARTTYPE /dev/"$e" 2>/dev/null)
+                    pk=$(lsblk -dno PKNAME /dev/"$e" 2>/dev/null)
+                    if [ "$ptype" = "c12a7328-f81f-11d2-ba4b-00a0c93ec93b" ] && [ "$pk" != "$livedisk" ]; then
+                        size=$(lsblk -dno SIZE /dev/"$e")
+                        set -- "$@" "$e" "$size $pk"
+                    fi
+                done
+                if [ $# -eq 0 ]; then
+                    dialog --msgbox "No existing EFI system partition was found, so Kedi cannot be installed alongside another system. Run the installer again and choose 'Replace disk'." 0 0
+                    exit 1
+                elif [ $# -eq 2 ]; then
+                    efi=$1
+                else
+                    efi=$(dialog --stdout --menu "Select the EFI system partition to use:" 0 0 5 "$@") || exit 1
+                fi
+
+                #If the user made a ESP but didnt format it, this does so.
+                exists=$(lsblk -dno FSTYPE /dev/"$efi")
+                if [ -z "$exists" ]; then
+                    mkfs.vfat -F 32 /dev/"$efi"
+                fi
                     if [ "$(lsblk -dno TYPE /dev/"$root" 2>/dev/null)" = part ]; then
                         if [ "$(lsblk -dno TYPE /dev/"$efi" 2>/dev/null)" = part ]; then
-                            mkfs.vfat -F 32 /dev/"$efi"
                             mkfs.ext4 -L kedi /dev/"$root"
                             mount /dev/"$root" /mnt
                             sleep 1
@@ -277,8 +478,17 @@ if [ "$lang" = "en" ]; then
                             chroot /mnt userdel -r kedi
                             chroot /mnt rm -f /etc/mkinitcpio-live.conf /boot/initrd.live /usr/lib/initcpio/install/pisilive /usr/lib/initcpio/hooks/pisilive
                             dialog --infobox "Done." 0 0
-                            host=$(dialog --stdout --inputbox "What should this device be called? Enter the hostname:" 0 0) || exit 1
-                            echo $host > /mnt/etc/hostname
+                            dialog --infobox "Making initramfs. Please wait, as this may take a minute." 0 0
+                            mkswapfile
+                            chroot /mnt mkinitcpio -P
+                            while true; do
+                                host=$(dialog --stdout --inputbox "What should this device be called? Enter the hostname:" 0 0) || exit 1
+                                case "$host" in
+                                    ""|-*|*[!a-zA-Z0-9-]*) dialog --msgbox "Invalid hostname. Use only letters, digits and '-', and do not start with '-'. Try again" 0 0 ;;
+                                    *) break ;;
+                                esac
+                            done
+                            echo "$host" > /mnt/etc/hostname
                             set --
                             for z in $(find /usr/share/zoneinfo -mindepth 1 -maxdepth 1 -type d | sed 's#.*/##' | sort); do
                                 case "$z" in posix|Etc|right|US|Canada|Mexico|Chile|Brazil) continue ;; esac
@@ -295,24 +505,45 @@ if [ "$lang" = "en" ]; then
                                 path="$path/${choice%/}"
                             done
                             ln -sf "$path" /mnt/etc/localtime
-                            dialog --msgbox "Now, enter the root password:" 0 0
-                            clear
-                            until chroot /mnt passwd; do
-                                dialog --msgbox "The passwords did not match. Try again." 0 0
-                                clear
+                            while true; do
+                                rp=$(dialog --stdout --insecure --passwordbox "Enter the root password:" 0 0) || exit 1
+                                rp2=$(dialog --stdout --insecure --passwordbox "Enter it again" 0 0) || exit 1
+                                if [ -n "$rp" ]; then
+                                    if [ "$rp" = "$rp2" ]; then
+                                        break
+                                    fi
+                                else
+                                    dialog --msgbox "The password cannot be empty. Try again" 0 0
+                                    continue
+                                fi
+                                dialog --msgbox "The passwords do not match. Try again" 0 0
                             done
-                            user=$(dialog --stdout --inputbox "Create a user. What should this user be called?:" 0 0) || exit 1
-                            if chroot /mnt useradd -m -G wheel,users,audio,video -s /bin/bash $user; then
-                                dialog --msgbox "Enter the password for this user." 0 0
-                                clear
-                                until chroot /mnt passwd $user; do
-                                    dialog --msgbox "The passwords did not match. Try again." 0 0
-                                    clear
-                                done
-                            else
-                                dialog --msgbox "Invalid username" 0 0
-                                exit 1
-                            fi
+                            printf 'root:%s\n' "$rp" | chroot /mnt chpasswd
+                            while true; do
+                                user=$(dialog --stdout --inputbox "Create a user. What should this user be called?:" 0 0) || exit 1
+                                case "$user" in
+                                    ""|[!a-z_]*|*[!a-z0-9_-]*) dialog --msgbox "Invalid username. Use only lowercase letters, digits, '_' and '-', and start with a letter or '_'. Try again" 0 0 ;;
+                                    *)
+                                        if chroot /mnt useradd -m -G wheel,users,audio,video -s /bin/bash "$user"; then
+                                            break
+                                        fi
+                                        dialog --msgbox "Could not create the user '$user'. Try another name" 0 0 ;;
+                                esac
+                            done
+                            while true; do
+                                up=$(dialog --stdout --insecure --passwordbox "Enter the password for '$user':" 0 0) || exit 1
+                                up2=$(dialog --stdout --insecure --passwordbox "Enter it again" 0 0) || exit 1
+                                if [ -n "$up" ]; then
+                                    if [ "$up" = "$up2" ]; then
+                                        break
+                                    fi
+                                else
+                                    dialog --msgbox "The password cannot be empty. Try again" 0 0
+                                    continue
+                                fi
+                                dialog --msgbox "The passwords do not match. Try again" 0 0
+                            done
+                            printf '%s:%s\n' "$user" "$up" | chroot /mnt chpasswd
                             dialog --infobox "Setting keymap" 0 0
                             sed -i "s/^keymap=.*/keymap=\"$lk\"/" /mnt/etc/conf.d/keymaps
                         else
@@ -320,9 +551,7 @@ if [ "$lang" = "en" ]; then
                             sleep 1
                             exit 1
                         fi
-                        dialog --infobox "Making initramfs and installing bootloader onto system if selected. Please wait, as this may take a minute." 0 0
-                        mkswapfile
-                        chroot /mnt mkinitcpio -P
+                        dialog --infobox "Installing bootloader onto system if selected. Please wait, as this may take a minute." 0 0
                         chroot /mnt grub2-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=Kedi
                         echo "GRUB_DISABLE_OS_PROBER=false" >> /mnt/etc/default/grub
                         chroot /mnt grub2-mkconfig -o /boot/grub2/grub.cfg
@@ -347,7 +576,7 @@ if [ "$lang" = "en" ]; then
         done
         lk=$(dialog --stdout --menu "Select your keyboard layout:" 20 50 12 "$@") || exit 1
         if loadkeys "$lk"; then
-            dialog --msgbox "Done. Next, partition your disk with cfdisk. Make one DOS/MBR root partition. \n\nUnless you dual boot, this will erase your disk. Please back up important files.\n\nSince it is a BIOS system, you do not have to make an EFI System partition." 0 0
+            dialog --msgbox "Done. Next, you will choose how to partition your disk. If you use cfdisk, make one DOS/MBR root partition. \n\nUnless you dual boot, this will erase your disk. Please back up important files.\n\nSince it is a BIOS system, you do not have to make an EFI System partition." 0 0
             ins=$(dialog --stdout --menu "How will you install Kedi GNU/Linux?" 0 0 3 \
                 1 "Replace disk" \
                 2 "Install alongside another Linux system" \
@@ -358,7 +587,7 @@ if [ "$lang" = "en" ]; then
                 3) dual=y grub=2 ;;
             esac
             if [ "$dual" = n ]; then
-                dialog --defaultno --yesno "cfdisk will open next. If you write the changes, the disk you choose will be erased. Back up your important files first. Continue?" 0 0 || exit 1
+                dialog --defaultno --yesno "The disk you choose will be erased. Back up your important files first. Continue?" 0 0 || exit 1
             else
                 dialog --msgbox "cfdisk will open next. Only use the free space, and do not change or delete the partitions of your existing systems. Back up your important files first." 0 0
             fi
@@ -368,8 +597,47 @@ if [ "$lang" = "en" ]; then
         fi
         sleep 2
         if [ "$dual" = n ]; then
-            if cfdisk; then
-                drv=$(dialog --stdout --inputbox "Enter the drive you will install Kedi GNU/Linux onto. It should be something like 'sda': " 0 0) || exit 1
+            set --
+            for d in $(lsblk -dno NAME -e 1,7,11); do
+                if [ "$d" = "$livedisk" ]; then
+                    continue
+                fi
+                size=$(lsblk -dno SIZE /dev/"$d")
+                model=$(lsblk -dno MODEL /dev/"$d")
+                set -- "$@" "$d" "$size $model"
+            done
+            drv=$(dialog --stdout --menu "Select the drive to install Kedi GNU/Linux onto:" 0 0 5 "$@") || exit 1
+            part=$(dialog --stdout --menu "Partition manually with cfdisk, or automatically make one root partition with sfdisk" 0 0 2 \
+                auto "Automatic partitioning" \
+                manual "Manual partitioning") || exit 1
+
+            parted=
+            if [ "$part" = "manual" ]; then
+                if cfdisk /dev/"$drv"; then
+                    parted=y
+                else
+                    mparted=n
+                fi
+            else
+                dialog --infobox "Partitioning disk" 0 0
+                if printf 'label: dos\nsize=+, type=L, bootable\n' | sfdisk -w always -W always /dev/"$drv"; then
+                    parted=y
+                else
+                    aparted=n
+                fi
+            fi
+            if [ "$aparted" = "n" ]; then
+                dialog --msgbox "Automatic partitioning failed. Run this installer again with 'Manual partitioning', with kedi-install" 0 0
+                sleep 5
+                exit 1
+            fi
+            if [ "$mparted" = "n" ]; then
+                dialog --msgbox "Manual partitioning failed. Run this installer again with kedi-install" 0 0
+                sleep 5
+                exit 1
+            fi
+            if [ "$parted" = "y" ]; then
+                udevadm settle
                     if [ "$(lsblk -dno TYPE /dev/"$drv" 2>/dev/null)" = disk ]; then
                         if [ "$(blkid -s PTTYPE -o value /dev/"$drv")" != dos ]; then
                             dialog --msgbox "This disk is not partitioned as 'dos' (MBR). Run the installer again and choose 'dos' in cfdisk." 0 0
@@ -395,8 +663,17 @@ if [ "$lang" = "en" ]; then
                         chroot /mnt userdel -r kedi
                         chroot /mnt rm -f /etc/mkinitcpio-live.conf /boot/initrd.live /usr/lib/initcpio/install/pisilive /usr/lib/initcpio/hooks/pisilive
                         dialog --infobox "Done." 0 0
-                        host=$(dialog --stdout --inputbox "What should this device be called? Enter the hostname:" 0 0) || exit 1
-                        echo $host > /mnt/etc/hostname
+                        dialog --infobox "Making initramfs. Please wait, as this may take a minute." 0 0
+                        mkswapfile
+                        chroot /mnt mkinitcpio -P
+                        while true; do
+                            host=$(dialog --stdout --inputbox "What should this device be called? Enter the hostname:" 0 0) || exit 1
+                            case "$host" in
+                                ""|-*|*[!a-zA-Z0-9-]*) dialog --msgbox "Invalid hostname. Use only letters, digits and '-', and do not start with '-'. Try again" 0 0 ;;
+                                *) break ;;
+                            esac
+                        done
+                        echo "$host" > /mnt/etc/hostname
                         set --
                         for z in $(find /usr/share/zoneinfo -mindepth 1 -maxdepth 1 -type d | sed 's#.*/##' | sort); do
                             case "$z" in posix|Etc|right|US|Canada|Mexico|Chile|Brazil) continue ;; esac
@@ -413,24 +690,45 @@ if [ "$lang" = "en" ]; then
                             path="$path/${choice%/}"
                         done
                         ln -sf "$path" /mnt/etc/localtime
-                        dialog --msgbox "Now, enter the root password:" 0 0
-                        clear
-                        until chroot /mnt passwd; do
-                            dialog --msgbox "The passwords did not match. Try again." 0 0
-                            clear
+                        while true; do
+                            rp=$(dialog --stdout --insecure --passwordbox "Enter the root password:" 0 0) || exit 1
+                            rp2=$(dialog --stdout --insecure --passwordbox "Enter it again" 0 0) || exit 1
+                            if [ -n "$rp" ]; then
+                                if [ "$rp" = "$rp2" ]; then
+                                    break
+                                fi
+                            else
+                                dialog --msgbox "The password cannot be empty. Try again" 0 0
+                                continue
+                            fi
+                            dialog --msgbox "The passwords do not match. Try again" 0 0
                         done
-                        user=$(dialog --stdout --inputbox "Create a user. What should this user be called?:" 0 0) || exit 1
-                        if chroot /mnt useradd -m -G wheel,users,audio,video -s /bin/bash $user; then
-                            dialog --msgbox "Enter the password for this user." 0 0
-                            clear
-                            until chroot /mnt passwd $user; do
-                                dialog --msgbox "The passwords did not match. Try again." 0 0
-                                clear
-                            done
-                        else
-                            dialog --msgbox "Invalid username" 0 0
-                            exit 1
-                        fi
+                        printf 'root:%s\n' "$rp" | chroot /mnt chpasswd
+                        while true; do
+                            user=$(dialog --stdout --inputbox "Create a user. What should this user be called?:" 0 0) || exit 1
+                            case "$user" in
+                                ""|[!a-z_]*|*[!a-z0-9_-]*) dialog --msgbox "Invalid username. Use only lowercase letters, digits, '_' and '-', and start with a letter or '_'. Try again" 0 0 ;;
+                                *)
+                                    if chroot /mnt useradd -m -G wheel,users,audio,video -s /bin/bash "$user"; then
+                                        break
+                                    fi
+                                    dialog --msgbox "Could not create the user '$user'. Try another name" 0 0 ;;
+                            esac
+                        done
+                        while true; do
+                            up=$(dialog --stdout --insecure --passwordbox "Enter the password for '$user':" 0 0) || exit 1
+                            up2=$(dialog --stdout --insecure --passwordbox "Enter it again" 0 0) || exit 1
+                            if [ -n "$up" ]; then
+                                if [ "$up" = "$up2" ]; then
+                                    break
+                                fi
+                            else
+                                dialog --msgbox "The password cannot be empty. Try again" 0 0
+                                continue
+                            fi
+                            dialog --msgbox "The passwords do not match. Try again" 0 0
+                        done
+                        printf '%s:%s\n' "$user" "$up" | chroot /mnt chpasswd
                         dialog --infobox "Setting keymap" 0 0
                         sed -i "s/^keymap=.*/keymap=\"$lk\"/" /mnt/etc/conf.d/keymaps
                     else
@@ -438,9 +736,7 @@ if [ "$lang" = "en" ]; then
                         sleep 1
                         exit 1
                     fi
-                    dialog --infobox "Making initramfs and installing bootloader onto system. Please wait, as this may take a minute." 0 0
-                    mkswapfile
-                    chroot /mnt mkinitcpio -P
+                    dialog --infobox "Installing bootloader onto system. Please wait, as this may take a minute." 0 0
                     chroot /mnt grub2-install --target=i386-pc /dev/$drv
                     chroot /mnt grub2-mkconfig -o /boot/grub2/grub.cfg
                     if [ -f /mnt/etc/init.d/lightdm ]; then
@@ -449,15 +745,39 @@ if [ "$lang" = "en" ]; then
                     swapoff /mnt/swapfile 2>/dev/null
                     umount -R /mnt
                     dialog --msgbox "Installation finished. You can reboot into your Kedi GNU/Linux system now. (reboot)" 0 0
-                else
-                    dialog --msgbox "An error occurred in cfdisk. Try again" 0 0
-                    sleep 2
-                    exit 1
             fi
         fi
         if [ "$grub" = 1 ]; then
-            if cfdisk; then
-                root=$(dialog --stdout --inputbox "Enter the partition you made for Kedi (e.g. sda5, or nvme0n1p5):" 0 0) || exit 1
+            set --
+            for d in $(lsblk -dno NAME -e 1,7,11); do
+                if [ "$d" = "$livedisk" ]; then
+                    continue
+                fi
+                size=$(lsblk -dno SIZE /dev/"$d")
+                model=$(lsblk -dno MODEL /dev/"$d")
+                set -- "$@" "$d" "$size $model"
+            done
+            drv=$(dialog --stdout --menu "Select the drive to partition:" 0 0 5 "$@") || exit 1
+            if cfdisk /dev/"$drv"; then
+                udevadm settle
+                set --
+                for r in $(lsblk -lno NAME /dev/"$drv"); do
+                    rtype=$(lsblk -dno TYPE /dev/"$r")
+                    if [ "$rtype" != "part" ]; then
+                        continue
+                    fi
+                    fstype=$(lsblk -dno FSTYPE /dev/"$r")
+                    size=$(lsblk -dno SIZE /dev/"$r")
+                    if [ -z "$fstype" ]; then
+                        fstype="Unformatted"
+                    fi
+                    set -- "$@" "$r" "$size $fstype"
+                done
+                if [ $# -eq 0 ]; then
+                    dialog --msgbox "No partitions were found on this disk. Run the installer again and create them in cfdisk" 0 0
+                    exit 1
+                fi
+                root=$(dialog --stdout --menu "Select the partition you made for the root volume:" 0 0 5 "$@") || exit 1
                     if [ "$(lsblk -dno TYPE /dev/"$root" 2>/dev/null)" = part ]; then
                         mkfs.ext4 -L kedi /dev/"$root"
                         mount /dev/"$root" /mnt
@@ -477,8 +797,17 @@ if [ "$lang" = "en" ]; then
                         chroot /mnt userdel -r kedi
                         chroot /mnt rm -f /etc/mkinitcpio-live.conf /boot/initrd.live /usr/lib/initcpio/install/pisilive /usr/lib/initcpio/hooks/pisilive
                         dialog --infobox "Done." 0 0
-                        host=$(dialog --stdout --inputbox "What should this device be called? Enter the hostname:" 0 0) || exit 1
-                        echo $host > /mnt/etc/hostname
+                        dialog --infobox "Making initramfs. Please wait, as this may take a minute." 0 0
+                        mkswapfile
+                        chroot /mnt mkinitcpio -P
+                        while true; do
+                            host=$(dialog --stdout --inputbox "What should this device be called? Enter the hostname:" 0 0) || exit 1
+                            case "$host" in
+                                ""|-*|*[!a-zA-Z0-9-]*) dialog --msgbox "Invalid hostname. Use only letters, digits and '-', and do not start with '-'. Try again" 0 0 ;;
+                                *) break ;;
+                            esac
+                        done
+                        echo "$host" > /mnt/etc/hostname
                         set --
                         for z in $(find /usr/share/zoneinfo -mindepth 1 -maxdepth 1 -type d | sed 's#.*/##' | sort); do
                             case "$z" in posix|Etc|right|US|Canada|Mexico|Chile|Brazil) continue ;; esac
@@ -495,24 +824,45 @@ if [ "$lang" = "en" ]; then
                             path="$path/${choice%/}"
                         done
                         ln -sf "$path" /mnt/etc/localtime
-                        dialog --msgbox "Now, enter the root password:" 0 0
-                        clear
-                        until chroot /mnt passwd; do
-                            dialog --msgbox "The passwords did not match. Try again." 0 0
-                            clear
+                        while true; do
+                            rp=$(dialog --stdout --insecure --passwordbox "Enter the root password:" 0 0) || exit 1
+                            rp2=$(dialog --stdout --insecure --passwordbox "Enter it again" 0 0) || exit 1
+                            if [ -n "$rp" ]; then
+                                if [ "$rp" = "$rp2" ]; then
+                                    break
+                                fi
+                            else
+                                dialog --msgbox "The password cannot be empty. Try again" 0 0
+                                continue
+                            fi
+                            dialog --msgbox "The passwords do not match. Try again" 0 0
                         done
-                        user=$(dialog --stdout --inputbox "Create a user. What should this user be called?:" 0 0) || exit 1
-                        if chroot /mnt useradd -m -G wheel,users,audio,video -s /bin/bash $user; then
-                            dialog --msgbox "Enter the password for this user." 0 0
-                            clear
-                            until chroot /mnt passwd $user; do
-                                dialog --msgbox "The passwords did not match. Try again." 0 0
-                                clear
-                            done
-                        else
-                            dialog --msgbox "Invalid username" 0 0
-                            exit 1
-                        fi
+                        printf 'root:%s\n' "$rp" | chroot /mnt chpasswd
+                        while true; do
+                            user=$(dialog --stdout --inputbox "Create a user. What should this user be called?:" 0 0) || exit 1
+                            case "$user" in
+                                ""|[!a-z_]*|*[!a-z0-9_-]*) dialog --msgbox "Invalid username. Use only lowercase letters, digits, '_' and '-', and start with a letter or '_'. Try again" 0 0 ;;
+                                *)
+                                    if chroot /mnt useradd -m -G wheel,users,audio,video -s /bin/bash "$user"; then
+                                        break
+                                    fi
+                                    dialog --msgbox "Could not create the user '$user'. Try another name" 0 0 ;;
+                            esac
+                        done
+                        while true; do
+                            up=$(dialog --stdout --insecure --passwordbox "Enter the password for '$user':" 0 0) || exit 1
+                            up2=$(dialog --stdout --insecure --passwordbox "Enter it again" 0 0) || exit 1
+                            if [ -n "$up" ]; then
+                                if [ "$up" = "$up2" ]; then
+                                    break
+                                fi
+                            else
+                                dialog --msgbox "The password cannot be empty. Try again" 0 0
+                                continue
+                            fi
+                            dialog --msgbox "The passwords do not match. Try again" 0 0
+                        done
+                        printf '%s:%s\n' "$user" "$up" | chroot /mnt chpasswd
                         dialog --infobox "Setting keymap" 0 0
                         sed -i "s/^keymap=.*/keymap=\"$lk\"/" /mnt/etc/conf.d/keymaps
                     else
@@ -520,9 +870,6 @@ if [ "$lang" = "en" ]; then
                         sleep 1
                         exit 1
                     fi
-                    dialog --infobox "Making initramfs. Please wait, as this may take a minute." 0 0
-                    mkswapfile
-                    chroot /mnt mkinitcpio -P
                     dialog --msgbox "Run os-prober and grub/grub2-mkconfig on your existing Linux system in order to add a Kedi GNU/Linux entry to GRUB." 0 0
                     if [ -f /mnt/etc/init.d/lightdm ]; then
                         chroot /mnt rc-update add lightdm default
@@ -538,8 +885,36 @@ if [ "$lang" = "en" ]; then
             fi
         fi
         if [ "$grub" = 2 ]; then
-            if cfdisk; then
-                root=$(dialog --stdout --inputbox "Enter the partition you made for Kedi (e.g. sda5, or nvme0n1p5):" 0 0) || exit 1
+            set --
+            for d in $(lsblk -dno NAME -e 1,7,11); do
+                if [ "$d" = "$livedisk" ]; then
+                    continue
+                fi
+                size=$(lsblk -dno SIZE /dev/"$d")
+                model=$(lsblk -dno MODEL /dev/"$d")
+                set -- "$@" "$d" "$size $model"
+            done
+            drv=$(dialog --stdout --menu "Select the drive to partition:" 0 0 5 "$@") || exit 1
+            if cfdisk /dev/"$drv"; then
+                udevadm settle
+                set --
+                for r in $(lsblk -lno NAME /dev/"$drv"); do
+                    rtype=$(lsblk -dno TYPE /dev/"$r")
+                    if [ "$rtype" != "part" ]; then
+                        continue
+                    fi
+                    fstype=$(lsblk -dno FSTYPE /dev/"$r")
+                    size=$(lsblk -dno SIZE /dev/"$r")
+                    if [ -z "$fstype" ]; then
+                        fstype="Unformatted"
+                    fi
+                    set -- "$@" "$r" "$size $fstype"
+                done
+                if [ $# -eq 0 ]; then
+                    dialog --msgbox "No partitions were found on this disk. Run the installer again and create them in cfdisk" 0 0
+                    exit 1
+                fi
+                root=$(dialog --stdout --menu "Select the partition you made for the root volume:" 0 0 5 "$@") || exit 1
                     if [ "$(lsblk -dno TYPE /dev/"$root" 2>/dev/null)" = part ]; then
                         mkfs.ext4 -L kedi /dev/"$root"
                         mount /dev/"$root" /mnt
@@ -560,8 +935,17 @@ if [ "$lang" = "en" ]; then
                         chroot /mnt userdel -r kedi
                         chroot /mnt rm -f /etc/mkinitcpio-live.conf /boot/initrd.live /usr/lib/initcpio/install/pisilive /usr/lib/initcpio/hooks/pisilive
                         dialog --infobox "Done." 0 0
-                        host=$(dialog --stdout --inputbox "What should this device be called? Enter the hostname:" 0 0) || exit 1
-                        echo $host > /mnt/etc/hostname
+                        dialog --infobox "Making initramfs. Please wait, as this may take a minute." 0 0
+                        mkswapfile
+                        chroot /mnt mkinitcpio -P
+                        while true; do
+                            host=$(dialog --stdout --inputbox "What should this device be called? Enter the hostname:" 0 0) || exit 1
+                            case "$host" in
+                                ""|-*|*[!a-zA-Z0-9-]*) dialog --msgbox "Invalid hostname. Use only letters, digits and '-', and do not start with '-'. Try again" 0 0 ;;
+                                *) break ;;
+                            esac
+                        done
+                        echo "$host" > /mnt/etc/hostname
                         set --
                         for z in $(find /usr/share/zoneinfo -mindepth 1 -maxdepth 1 -type d | sed 's#.*/##' | sort); do
                             case "$z" in posix|Etc|right|US|Canada|Mexico|Chile|Brazil) continue ;; esac
@@ -578,30 +962,48 @@ if [ "$lang" = "en" ]; then
                             path="$path/${choice%/}"
                         done
                         ln -sf "$path" /mnt/etc/localtime
-                        dialog --msgbox "Now, enter the root password:" 0 0
-                        clear
-                        until chroot /mnt passwd; do
-                            dialog --msgbox "The passwords did not match. Try again." 0 0
-                            clear
+                        while true; do
+                            rp=$(dialog --stdout --insecure --passwordbox "Enter the root password:" 0 0) || exit 1
+                            rp2=$(dialog --stdout --insecure --passwordbox "Enter it again" 0 0) || exit 1
+                            if [ -n "$rp" ]; then
+                                if [ "$rp" = "$rp2" ]; then
+                                    break
+                                fi
+                            else
+                                dialog --msgbox "The password cannot be empty. Try again" 0 0
+                                continue
+                            fi
+                            dialog --msgbox "The passwords do not match. Try again" 0 0
                         done
-                        user=$(dialog --stdout --inputbox "Create a user. What should this user be called?:" 0 0) || exit 1
-                        if chroot /mnt useradd -m -G wheel,users,audio,video -s /bin/bash $user; then
-                            dialog --msgbox "Enter the password for this user." 0 0
-                            clear
-                            until chroot /mnt passwd $user; do
-                                dialog --msgbox "The passwords did not match. Try again." 0 0
-                                clear
-                            done
-                        else
-                            dialog --msgbox "Invalid username" 0 0
-                            sleep 1
-                            exit 1
-                        fi
+                        printf 'root:%s\n' "$rp" | chroot /mnt chpasswd
+                        while true; do
+                            user=$(dialog --stdout --inputbox "Create a user. What should this user be called?:" 0 0) || exit 1
+                            case "$user" in
+                                ""|[!a-z_]*|*[!a-z0-9_-]*) dialog --msgbox "Invalid username. Use only lowercase letters, digits, '_' and '-', and start with a letter or '_'. Try again" 0 0 ;;
+                                *)
+                                    if chroot /mnt useradd -m -G wheel,users,audio,video -s /bin/bash "$user"; then
+                                        break
+                                    fi
+                                    dialog --msgbox "Could not create the user '$user'. Try another name" 0 0 ;;
+                            esac
+                        done
+                        while true; do
+                            up=$(dialog --stdout --insecure --passwordbox "Enter the password for '$user':" 0 0) || exit 1
+                            up2=$(dialog --stdout --insecure --passwordbox "Enter it again" 0 0) || exit 1
+                            if [ -n "$up" ]; then
+                                if [ "$up" = "$up2" ]; then
+                                    break
+                                fi
+                            else
+                                dialog --msgbox "The password cannot be empty. Try again" 0 0
+                                continue
+                            fi
+                            dialog --msgbox "The passwords do not match. Try again" 0 0
+                        done
+                        printf '%s:%s\n' "$user" "$up" | chroot /mnt chpasswd
                         dialog --infobox "Setting keymap" 0 0
                         sed -i "s/^keymap=.*/keymap=\"$lk\"/" /mnt/etc/conf.d/keymaps
-                        dialog --infobox "Making initramfs and installing bootloader onto system. Please wait, as this may take a minute." 0 0
-                        mkswapfile
-                        chroot /mnt mkinitcpio -P
+                        dialog --infobox "Installing bootloader onto system. Please wait, as this may take a minute." 0 0
                         disk=$(lsblk -no pkname /dev/"$root")
                         chroot /mnt grub2-install --target=i386-pc /dev/"$disk"
                         echo "GRUB_DISABLE_OS_PROBER=false" >> /mnt/etc/default/grub
@@ -630,9 +1032,9 @@ if [ "$lang" = "tr" ]; then
         done
         lk=$(dialog --stdout --menu "Klavye düzeninizi seçin:" 20 50 12 "$@") || exit 1
         if loadkeys "$lk"; then
-            dialog --msgbox "Tamam. Şimdi diskinizi cfdisk ile bölümlendirin. UEFI cihazlarda 512M boyutunda bir EFI Sistem bölümü ve bir kök (root) bölümü oluşturun.\n\nGNU GRUB kurmadan çift önyükleme (dual-boot) yapacak şekilde bölümlendirmediğiniz sürece bu işlem diskinizi silecektir. Lütfen önemli dosyalarınızı yedekleyin.\n\nBaşka bir Linux sistemiyle çift önyükleme yapıyorsanız EFI bölümü oluşturmayın. Windows ile çift önyükleme yapıyorsanız oluşturun." 0 0
+            dialog --msgbox "Tamam. Şimdi diskinizi nasıl bölümlendireceğinizi seçeceksiniz. UEFI cihazlarda cfdisk kullanırsanız 512M boyutunda bir EFI Sistem bölümü ve bir kök (root) bölümü oluşturun.\n\nGNU GRUB kurmayıp çift önyükleme (dual-boot) yapacak şekilde bölümlendirmediğiniz sürece bu işlem diskinizi silecektir. Lütfen önemli dosyalarınızı yedekleyin.\n\nBaşka bir sistemin yanına kuruyorsanız yeni bir EFI bölümü oluşturmayın: kurulum programı mevcut olanı kullanacak." 0 0
             ins=$(dialog --stdout --menu "Kedi GNU/Linux'u nasıl kuracaksınız?" 0 0 3 \
-                1 "Diski değiştir" \
+                1 "Diski sil" \
                 2 "Başka bir Linux sisteminin yanına kur" \
                 3 "Windows veya Linux olmayan başka bir sistemin yanına kur") || exit 1
             case "$ins" in
@@ -641,7 +1043,7 @@ if [ "$lang" = "tr" ]; then
                 3) dual=y grub=2 ;;
             esac
             if [ "$dual" = n ]; then
-                dialog --defaultno --yesno "Sıradaki adımda cfdisk açılacak. Değişiklikleri yazarsanız seçtiğiniz disk silinecek. Önce önemli dosyalarınızı yedekleyin. Devam edilsin mi?" 0 0 || exit 1
+                dialog --defaultno --yesno "Seçtiğiniz disk silinecek. Önce önemli dosyalarınızı yedekleyin. Devam edilsin mi?" 0 0 || exit 1
             else
                 dialog --msgbox "Sıradaki adımda cfdisk açılacak. Yalnızca boş alanı kullanın; mevcut sistemlerinizin bölümlerini değiştirmeyin veya silmeyin. Önce önemli dosyalarınızı yedekleyin." 0 0
             fi
@@ -651,9 +1053,60 @@ if [ "$lang" = "tr" ]; then
         fi
         sleep 2
         if [ "$dual" = n ]; then
-            if cfdisk; then
-                drv=$(dialog --stdout --inputbox "Kedi GNU/Linux'u kuracağınız diski girin. 'sda' gibi bir şey olmalı: " 0 0) || exit 1
-                case "$drv" in *[0-9]) pp=p ;; *) pp= ;; esac
+            set --
+            for d in $(lsblk -dno NAME -e 1,7,11); do
+                if [ "$d" = "$livedisk" ]; then
+                    continue
+                fi
+                size=$(lsblk -dno SIZE /dev/"$d")
+                model=$(lsblk -dno MODEL /dev/"$d")
+                set -- "$@" "$d" "$size $model"
+            done
+            drv=$(dialog --stdout --menu "Kedi GNU/Linux'u kuracağınız sürücüyü seçin:" 0 0 5 "$@") || exit 1
+            case "$drv" in *[0-9]) pp=p ;; *) pp= ;; esac
+            part=$(dialog --stdout --menu "cfdisk ile elle bölümlendirin ya da sfdisk ile otomatik olarak 512MB'lık bir EFI Sistem Bölümü ve bir kök bölümü oluşturun" 0 0 2 \
+                auto "Otomatik bölümlendirme" \
+                manual "Elle bölümlendirme") || exit 1
+
+            parted=
+            if [ "$part" = "manual" ]; then
+                if cfdisk /dev/"$drv"; then
+                    udevadm settle
+                    part1=$(lsblk -dno PARTTYPE /dev/"$drv$pp"1 2>/dev/null)
+                    part2=$(lsblk -dno PARTTYPE /dev/"$drv$pp"2 2>/dev/null)
+
+                    if [ "$part1" = "c12a7328-f81f-11d2-ba4b-00a0c93ec93b" ] && [ "$part2" = "0fc63daf-8483-4772-8e79-3d69d8477de4" ]; then
+                        parted=y
+                    else
+                        oparted=n
+                    fi
+                else
+                    mparted=n
+                fi
+            else
+                dialog --infobox "Disk bölümlendiriliyor" 0 0
+                if printf 'label: gpt\nsize=512M, type=U\nsize=+, type=L\n' | sfdisk -w always -W always /dev/"$drv"; then
+                    parted=y
+                else
+                    aparted=n
+                fi
+            fi
+            if [ "$aparted" = "n" ]; then
+                dialog --msgbox "Otomatik bölümlendirme başarısız oldu. Kurulum programını (kedi-install) yeniden çalıştırın ve 'Elle bölümlendirme' seçeneğini seçin" 0 0
+                sleep 5
+                exit 1
+            fi
+            if [ "$mparted" = "n" ]; then
+                dialog --msgbox "Elle bölümlendirme başarısız oldu. Kurulum programını (kedi-install) yeniden çalıştırın" 0 0
+                sleep 5
+                exit 1
+            fi
+            if [ "$oparted" = "n" ]; then
+                dialog --msgbox "Bölümler yanlış sırada. 1. bölüm EFI Sistem bölümü, 2. bölüm root bölümü (tür: Linux filesystem) olmalıdır. Kurulum programını (kedi-install) yeniden çalıştırın ve diski bu sırayla bölümlendirin" 0 0
+                exit 1
+            fi
+            if [ "$parted" = "y" ]; then
+                udevadm settle
                     if [ "$(lsblk -dno TYPE /dev/"$drv" 2>/dev/null)" = disk ]; then
                         mkfs.vfat -F 32 /dev/"$drv$pp"1
                         mkfs.ext4 -L kedi /dev/"$drv$pp"2
@@ -683,8 +1136,17 @@ if [ "$lang" = "tr" ]; then
                         chroot /mnt userdel -r kedi
                         chroot /mnt rm -f /etc/mkinitcpio-live.conf /boot/initrd.live /usr/lib/initcpio/install/pisilive /usr/lib/initcpio/hooks/pisilive
                         dialog --infobox "Tamamlandı." 0 0
-                        host=$(dialog --stdout --inputbox "Bu cihazın adı ne olsun? Ana bilgisayar adını (hostname) girin:" 0 0) || exit 1
-                        echo $host > /mnt/etc/hostname
+                        dialog --infobox "initramfs oluşturuluyor. Lütfen bekleyin, bu işlem bir dakika sürebilir." 0 0
+                        mkswapfile
+                        chroot /mnt mkinitcpio -P
+                        while true; do
+                            host=$(dialog --stdout --inputbox "Bu cihazın adı ne olsun? Ana bilgisayar adını (hostname) girin:" 0 0) || exit 1
+                            case "$host" in
+                                ""|-*|*[!a-zA-Z0-9-]*) dialog --msgbox "Geçersiz ana bilgisayar adı. Yalnızca harf, rakam ve '-' kullanın; '-' ile başlamayın. Tekrar deneyin" 0 0 ;;
+                                *) break ;;
+                            esac
+                        done
+                        echo "$host" > /mnt/etc/hostname
                         set --
                         for z in $(find /usr/share/zoneinfo -mindepth 1 -maxdepth 1 -type d | sed 's#.*/##' | sort); do
                             case "$z" in posix|Etc|right|US|Canada|Mexico|Chile|Brazil) continue ;; esac
@@ -701,34 +1163,54 @@ if [ "$lang" = "tr" ]; then
                             path="$path/${choice%/}"
                         done
                         ln -sf "$path" /mnt/etc/localtime
-                        dialog --msgbox "Şimdi root parolasını girin:" 0 0
-                        clear
-                        until chroot /mnt passwd; do
-                            dialog --msgbox "Parolalar eşleşmedi. Tekrar deneyin." 0 0
-                            clear
+                        while true; do
+                            rp=$(dialog --stdout --insecure --passwordbox "Root parolasını girin:" 0 0) || exit 1
+                            rp2=$(dialog --stdout --insecure --passwordbox "Tekrar girin" 0 0) || exit 1
+                            if [ -n "$rp" ]; then
+                                if [ "$rp" = "$rp2" ]; then
+                                    break
+                                fi
+                            else
+                                dialog --msgbox "Parola boş olamaz. Tekrar deneyin" 0 0
+                                continue
+                            fi
+                            dialog --msgbox "Parolalar eşleşmedi. Tekrar deneyin" 0 0
                         done
-                        user=$(dialog --stdout --inputbox "Bir kullanıcı oluşturun. Bu kullanıcının adı ne olsun?:" 0 0) || exit 1
-                        if chroot /mnt useradd -m -G wheel,users,audio,video -s /bin/bash $user; then
-                            dialog --msgbox "Bu kullanıcının parolasını girin." 0 0
-                            clear
-                            until chroot /mnt passwd $user; do
-                                dialog --msgbox "Parolalar eşleşmedi. Tekrar deneyin." 0 0
-                                clear
-                            done
-                        else
-                            dialog --msgbox "Geçersiz kullanıcı adı" 0 0
-                            exit 1
-                        fi
+                        printf 'root:%s\n' "$rp" | chroot /mnt chpasswd
+                        while true; do
+                            user=$(dialog --stdout --inputbox "Bir kullanıcı oluşturun. Bu kullanıcının adı ne olsun?:" 0 0) || exit 1
+                            case "$user" in
+                                ""|[!a-z_]*|*[!a-z0-9_-]*) dialog --msgbox "Geçersiz kullanıcı adı. Yalnızca küçük harf, rakam, '_' ve '-' kullanın; harf veya '_' ile başlayın. Tekrar deneyin" 0 0 ;;
+                                *)
+                                    if chroot /mnt useradd -m -G wheel,users,audio,video -s /bin/bash "$user"; then
+                                        break
+                                    fi
+                                    dialog --msgbox "'$user' kullanıcısı oluşturulamadı. Başka bir ad deneyin" 0 0 ;;
+                            esac
+                        done
+                        while true; do
+                            up=$(dialog --stdout --insecure --passwordbox "'$user' için parolayı girin:" 0 0) || exit 1
+                            up2=$(dialog --stdout --insecure --passwordbox "Tekrar girin" 0 0) || exit 1
+                            if [ -n "$up" ]; then
+                                if [ "$up" = "$up2" ]; then
+                                    break
+                                fi
+                            else
+                                dialog --msgbox "Parola boş olamaz. Tekrar deneyin" 0 0
+                                continue
+                            fi
+                            dialog --msgbox "Parolalar eşleşmedi. Tekrar deneyin" 0 0
+                        done
+                        printf '%s:%s\n' "$user" "$up" | chroot /mnt chpasswd
                         dialog --infobox "Klavye düzeni ayarlanıyor" 0 0
                         sed -i "s/^keymap=.*/keymap=\"$lk\"/" /mnt/etc/conf.d/keymaps
+                        sed -i 's/^consolefont=.*/consolefont="lat5u-16"/' /mnt/etc/conf.d/consolefont
                     else
                         dialog --msgbox "'$drv' adında bir depolama aygıtı yok. Tekrar deneyin" 0 0
                         sleep 1
                         exit 1
                     fi
-                    dialog --infobox "initramfs oluşturuluyor ve önyükleyici sisteme kuruluyor. Lütfen bekleyin, bu işlem bir dakika sürebilir." 0 0
-                    mkswapfile
-                    chroot /mnt mkinitcpio -P
+                    dialog --infobox "Önyükleyici sisteme kuruluyor. Lütfen bekleyin, bu işlem bir dakika sürebilir." 0 0
                     chroot /mnt grub2-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=Kedi
                     chroot /mnt grub2-install --target=x86_64-efi --efi-directory=/boot/efi --removable
                     chroot /mnt grub2-mkconfig -o /boot/grub2/grub.cfg
@@ -738,15 +1220,39 @@ if [ "$lang" = "tr" ]; then
                     swapoff /mnt/swapfile 2>/dev/null
                     umount -R /mnt
                     dialog --msgbox "Kurulum tamamlandı. Artık Kedi GNU/Linux sisteminizi yeniden başlatabilirsiniz. (reboot)" 0 0
-                else
-                    dialog --msgbox "cfdisk'te bir hata oluştu. Tekrar deneyin" 0 0
-                    sleep 2
-                    exit 1
             fi
         fi
         if [ "$grub" = 1 ]; then
-            if cfdisk; then
-                root=$(dialog --stdout --inputbox "Kedi için oluşturduğunuz bölümü girin (ör. sda5 veya nvme0n1p5):" 0 0) || exit 1
+            set --
+            for d in $(lsblk -dno NAME -e 1,7,11); do
+                if [ "$d" = "$livedisk" ]; then
+                    continue
+                fi
+                size=$(lsblk -dno SIZE /dev/"$d")
+                model=$(lsblk -dno MODEL /dev/"$d")
+                set -- "$@" "$d" "$size $model"
+            done
+            drv=$(dialog --stdout --menu "Bölümlendirilecek sürücüyü seçin:" 0 0 5 "$@") || exit 1
+            if cfdisk /dev/"$drv"; then
+                udevadm settle
+                set --
+                for r in $(lsblk -lno NAME /dev/"$drv"); do
+                    rtype=$(lsblk -dno TYPE /dev/"$r")
+                    if [ "$rtype" != "part" ]; then
+                        continue
+                    fi
+                    fstype=$(lsblk -dno FSTYPE /dev/"$r")
+                    size=$(lsblk -dno SIZE /dev/"$r")
+                    if [ -z "$fstype" ]; then
+                        fstype="Biçimlendirilmemiş"
+                    fi
+                    set -- "$@" "$r" "$size $fstype"
+                done
+                if [ $# -eq 0 ]; then
+                    dialog --msgbox "Bu diskte bölüm bulunamadı. Kurulum programını yeniden çalıştırın ve bölümleri cfdisk ile oluşturun" 0 0
+                    exit 1
+                fi
+                root=$(dialog --stdout --menu "root birimi için oluşturduğunuz bölümü seçin:" 0 0 5 "$@") || exit 1
                     if [ "$(lsblk -dno TYPE /dev/"$root" 2>/dev/null)" = part ]; then
                         mkfs.ext4 -L kedi /dev/"$root"
                         mount /dev/"$root" /mnt
@@ -766,8 +1272,17 @@ if [ "$lang" = "tr" ]; then
                         chroot /mnt userdel -r kedi
                         chroot /mnt rm -f /etc/mkinitcpio-live.conf /boot/initrd.live /usr/lib/initcpio/install/pisilive /usr/lib/initcpio/hooks/pisilive
                         dialog --infobox "Tamamlandı." 0 0
-                        host=$(dialog --stdout --inputbox "Bu cihazın adı ne olsun? Ana bilgisayar adını (hostname) girin:" 0 0) || exit 1
-                        echo $host > /mnt/etc/hostname
+                        dialog --infobox "initramfs oluşturuluyor. Lütfen bekleyin, bu işlem bir dakika sürebilir." 0 0
+                        mkswapfile
+                        chroot /mnt mkinitcpio -P
+                        while true; do
+                            host=$(dialog --stdout --inputbox "Bu cihazın adı ne olsun? Ana bilgisayar adını (hostname) girin:" 0 0) || exit 1
+                            case "$host" in
+                                ""|-*|*[!a-zA-Z0-9-]*) dialog --msgbox "Geçersiz ana bilgisayar adı. Yalnızca harf, rakam ve '-' kullanın; '-' ile başlamayın. Tekrar deneyin" 0 0 ;;
+                                *) break ;;
+                            esac
+                        done
+                        echo "$host" > /mnt/etc/hostname
                         set --
                         for z in $(find /usr/share/zoneinfo -mindepth 1 -maxdepth 1 -type d | sed 's#.*/##' | sort); do
                             case "$z" in posix|Etc|right|US|Canada|Mexico|Chile|Brazil) continue ;; esac
@@ -784,34 +1299,53 @@ if [ "$lang" = "tr" ]; then
                             path="$path/${choice%/}"
                         done
                         ln -sf "$path" /mnt/etc/localtime
-                        dialog --msgbox "Şimdi root parolasını girin:" 0 0
-                        clear
-                        until chroot /mnt passwd; do
-                            dialog --msgbox "Parolalar eşleşmedi. Tekrar deneyin." 0 0
-                            clear
+                        while true; do
+                            rp=$(dialog --stdout --insecure --passwordbox "Root parolasını girin:" 0 0) || exit 1
+                            rp2=$(dialog --stdout --insecure --passwordbox "Tekrar girin" 0 0) || exit 1
+                            if [ -n "$rp" ]; then
+                                if [ "$rp" = "$rp2" ]; then
+                                    break
+                                fi
+                            else
+                                dialog --msgbox "Parola boş olamaz. Tekrar deneyin" 0 0
+                                continue
+                            fi
+                            dialog --msgbox "Parolalar eşleşmedi. Tekrar deneyin" 0 0
                         done
-                        user=$(dialog --stdout --inputbox "Bir kullanıcı oluşturun. Bu kullanıcının adı ne olsun?:" 0 0) || exit 1
-                        if chroot /mnt useradd -m -G wheel,users,audio,video -s /bin/bash $user; then
-                            dialog --msgbox "Bu kullanıcının parolasını girin." 0 0
-                            clear
-                            until chroot /mnt passwd $user; do
-                                dialog --msgbox "Parolalar eşleşmedi. Tekrar deneyin." 0 0
-                                clear
-                            done
-                        else
-                            dialog --msgbox "Geçersiz kullanıcı adı" 0 0
-                            exit 1
-                        fi
+                        printf 'root:%s\n' "$rp" | chroot /mnt chpasswd
+                        while true; do
+                            user=$(dialog --stdout --inputbox "Bir kullanıcı oluşturun. Bu kullanıcının adı ne olsun?:" 0 0) || exit 1
+                            case "$user" in
+                                ""|[!a-z_]*|*[!a-z0-9_-]*) dialog --msgbox "Geçersiz kullanıcı adı. Yalnızca küçük harf, rakam, '_' ve '-' kullanın; harf veya '_' ile başlayın. Tekrar deneyin" 0 0 ;;
+                                *)
+                                    if chroot /mnt useradd -m -G wheel,users,audio,video -s /bin/bash "$user"; then
+                                        break
+                                    fi
+                                    dialog --msgbox "'$user' kullanıcısı oluşturulamadı. Başka bir ad deneyin" 0 0 ;;
+                            esac
+                        done
+                        while true; do
+                            up=$(dialog --stdout --insecure --passwordbox "'$user' için parolayı girin:" 0 0) || exit 1
+                            up2=$(dialog --stdout --insecure --passwordbox "Tekrar girin" 0 0) || exit 1
+                            if [ -n "$up" ]; then
+                                if [ "$up" = "$up2" ]; then
+                                    break
+                                fi
+                            else
+                                dialog --msgbox "Parola boş olamaz. Tekrar deneyin" 0 0
+                                continue
+                            fi
+                            dialog --msgbox "Parolalar eşleşmedi. Tekrar deneyin" 0 0
+                        done
+                        printf '%s:%s\n' "$user" "$up" | chroot /mnt chpasswd
                         dialog --infobox "Klavye düzeni ayarlanıyor" 0 0
                         sed -i "s/^keymap=.*/keymap=\"$lk\"/" /mnt/etc/conf.d/keymaps
+                        sed -i 's/^consolefont=.*/consolefont="lat5u-16"/' /mnt/etc/conf.d/consolefont
                     else
                         dialog --msgbox "'$root' adında bir depolama aygıtı yok. Tekrar deneyin" 0 0
                         sleep 1
                         exit 1
                     fi
-                    dialog --infobox "initramfs oluşturuluyor. Lütfen bekleyin, bu işlem bir dakika sürebilir." 0 0
-                    mkswapfile
-                    chroot /mnt mkinitcpio -P
                     dialog --msgbox "GRUB'a Kedi GNU/Linux girdisi eklemek için mevcut Linux sisteminizde os-prober ve grub/grub2-mkconfig komutlarını çalıştırın." 0 0
                     if [ -f /mnt/etc/init.d/lightdm ]; then
                         chroot /mnt rc-update add lightdm default
@@ -819,7 +1353,7 @@ if [ "$lang" = "tr" ]; then
                     swapoff /mnt/swapfile 2>/dev/null
                     umount -R /mnt
                     sleep 0.5
-                    dialog --msgbox "Kurulum tamamlandı. Artık yeni Kedi Linux sisteminizi yeniden başlatabilirsiniz." 0 0
+                    dialog --msgbox "Kurulum tamamlandı. Artık Kedi GNU/Linux sisteminizi yeniden başlatabilirsiniz." 0 0
                 else
                     dialog --msgbox "cfdisk'te bir hata oluştu. Tekrar deneyin" 0 0
                     sleep 2
@@ -827,12 +1361,68 @@ if [ "$lang" = "tr" ]; then
             fi
         fi
         if [ "$grub" = 2 ]; then
-            if cfdisk; then
-                root=$(dialog --stdout --inputbox "Kedi için oluşturduğunuz bölümü girin (ör. sda5 veya nvme0n1p5):" 0 0) || exit 1
-                efi=$(dialog --stdout --inputbox "Kedi için oluşturduğunuz EFI sistem bölümünü girin, mevcut olanı GİRMEYİN: (ör. sda1 veya nvme0n1p1):" 0 0) || exit 1
+            set --
+            for d in $(lsblk -dno NAME -e 1,7,11); do
+                if [ "$d" = "$livedisk" ]; then
+                    continue
+                fi
+                size=$(lsblk -dno SIZE /dev/"$d")
+                model=$(lsblk -dno MODEL /dev/"$d")
+                set -- "$@" "$d" "$size $model"
+            done
+            drv=$(dialog --stdout --menu "Bölümlendirilecek sürücüyü seçin:" 0 0 5 "$@") || exit 1
+            if cfdisk /dev/"$drv"; then
+                udevadm settle
+                set --
+                for r in $(lsblk -lno NAME /dev/"$drv"); do
+                    rtype=$(lsblk -dno TYPE /dev/"$r")
+                    if [ "$rtype" != "part" ]; then
+                        continue
+                    fi
+                    fstype=$(lsblk -dno FSTYPE /dev/"$r")
+                    size=$(lsblk -dno SIZE /dev/"$r")
+                    if [ -z "$fstype" ]; then
+                        fstype="Biçimlendirilmemiş"
+                    fi
+                    set -- "$@" "$r" "$size $fstype"
+                done
+                if [ $# -eq 0 ]; then
+                    dialog --msgbox "Bu diskte bölüm bulunamadı. Kurulum programını yeniden çalıştırın ve bölümleri cfdisk ile oluşturun" 0 0
+                    exit 1
+                fi
+                root=$(dialog --stdout --menu "root birimi için oluşturduğunuz bölümü seçin:" 0 0 5 "$@") || exit 1
+                efi=
+                live=$(findmnt -no SOURCE /run/pisilive/medium 2>/dev/null)
+                live=${live#/dev/}
+                livedisk=$(lsblk -dno PKNAME /dev/"$live" 2>/dev/null)
+                if [ -z "$livedisk" ]; then
+                    livedisk=$live
+                fi
+                set --
+                for e in $(lsblk -lno NAME); do
+                    ptype=$(lsblk -dlno PARTTYPE /dev/"$e" 2>/dev/null)
+                    pk=$(lsblk -dno PKNAME /dev/"$e" 2>/dev/null)
+                    if [ "$ptype" = "c12a7328-f81f-11d2-ba4b-00a0c93ec93b" ] && [ "$pk" != "$livedisk" ]; then
+                        size=$(lsblk -dno SIZE /dev/"$e")
+                        set -- "$@" "$e" "$size $pk"
+                    fi
+                done
+                if [ $# -eq 0 ]; then
+                    dialog --msgbox "Mevcut bir EFI sistem bölümü bulunamadı, bu yüzden Kedi başka bir sistemin yanına kurulamıyor. Kurulum programını yeniden çalıştırın ve 'Diski sil' seçeneğini seçin." 0 0
+                    exit 1
+                elif [ $# -eq 2 ]; then
+                    efi=$1
+                else
+                    efi=$(dialog --stdout --menu "Kullanılacak EFI sistem bölümünü seçin:" 0 0 5 "$@") || exit 1
+                fi
+
+                #If the user made an ESP with cfdisk but didnt format it
+                exists=$(lsblk -dno FSTYPE /dev/"$efi")
+                if [ -z "$exists" ]; then
+                    mkfs.vfat -F 32 /dev/"$efi"
+                fi
                     if [ "$(lsblk -dno TYPE /dev/"$root" 2>/dev/null)" = part ]; then
                         if [ "$(lsblk -dno TYPE /dev/"$efi" 2>/dev/null)" = part ]; then
-                            mkfs.vfat -F 32 /dev/"$efi"
                             mkfs.ext4 -L kedi /dev/"$root"
                             mount /dev/"$root" /mnt
                             sleep 1
@@ -860,8 +1450,17 @@ if [ "$lang" = "tr" ]; then
                             chroot /mnt userdel -r kedi
                             chroot /mnt rm -f /etc/mkinitcpio-live.conf /boot/initrd.live /usr/lib/initcpio/install/pisilive /usr/lib/initcpio/hooks/pisilive
                             dialog --infobox "Tamamlandı." 0 0
-                            host=$(dialog --stdout --inputbox "Bu cihazın adı ne olsun? Ana bilgisayar adını (hostname) girin:" 0 0) || exit 1
-                            echo $host > /mnt/etc/hostname
+                            dialog --infobox "initramfs oluşturuluyor. Lütfen bekleyin, bu işlem bir dakika sürebilir." 0 0
+                            mkswapfile
+                            chroot /mnt mkinitcpio -P
+                            while true; do
+                                host=$(dialog --stdout --inputbox "Bu cihazın adı ne olsun? Ana bilgisayar adını (hostname) girin:" 0 0) || exit 1
+                                case "$host" in
+                                    ""|-*|*[!a-zA-Z0-9-]*) dialog --msgbox "Geçersiz ana bilgisayar adı. Yalnızca harf, rakam ve '-' kullanın; '-' ile başlamayın. Tekrar deneyin" 0 0 ;;
+                                    *) break ;;
+                                esac
+                            done
+                            echo "$host" > /mnt/etc/hostname
                             set --
                             for z in $(find /usr/share/zoneinfo -mindepth 1 -maxdepth 1 -type d | sed 's#.*/##' | sort); do
                                 case "$z" in posix|Etc|right|US|Canada|Mexico|Chile|Brazil) continue ;; esac
@@ -878,34 +1477,54 @@ if [ "$lang" = "tr" ]; then
                                 path="$path/${choice%/}"
                             done
                             ln -sf "$path" /mnt/etc/localtime
-                            dialog --msgbox "Şimdi root parolasını girin:" 0 0
-                            clear
-                            until chroot /mnt passwd; do
-                                dialog --msgbox "Parolalar eşleşmedi. Tekrar deneyin." 0 0
-                                clear
+                            while true; do
+                                rp=$(dialog --stdout --insecure --passwordbox "Root parolasını girin:" 0 0) || exit 1
+                                rp2=$(dialog --stdout --insecure --passwordbox "Tekrar girin" 0 0) || exit 1
+                                if [ -n "$rp" ]; then
+                                    if [ "$rp" = "$rp2" ]; then
+                                        break
+                                    fi
+                                else
+                                    dialog --msgbox "Parola boş olamaz. Tekrar deneyin" 0 0
+                                    continue
+                                fi
+                                dialog --msgbox "Parolalar eşleşmedi. Tekrar deneyin" 0 0
                             done
-                            user=$(dialog --stdout --inputbox "Bir kullanıcı oluşturun. Bu kullanıcının adı ne olsun?:" 0 0) || exit 1
-                            if chroot /mnt useradd -m -G wheel,users,audio,video -s /bin/bash $user; then
-                                dialog --msgbox "Bu kullanıcının parolasını girin." 0 0
-                                clear
-                                until chroot /mnt passwd $user; do
-                                    dialog --msgbox "Parolalar eşleşmedi. Tekrar deneyin." 0 0
-                                    clear
-                                done
-                            else
-                                dialog --msgbox "Geçersiz kullanıcı adı" 0 0
-                                exit 1
-                            fi
+                            printf 'root:%s\n' "$rp" | chroot /mnt chpasswd
+                            while true; do
+                                user=$(dialog --stdout --inputbox "Bir kullanıcı oluşturun. Bu kullanıcının adı ne olsun?:" 0 0) || exit 1
+                                case "$user" in
+                                    ""|[!a-z_]*|*[!a-z0-9_-]*) dialog --msgbox "Geçersiz kullanıcı adı. Yalnızca küçük harf, rakam, '_' ve '-' kullanın; harf veya '_' ile başlayın. Tekrar deneyin" 0 0 ;;
+                                    *)
+                                        if chroot /mnt useradd -m -G wheel,users,audio,video -s /bin/bash "$user"; then
+                                            break
+                                        fi
+                                        dialog --msgbox "'$user' kullanıcısı oluşturulamadı. Başka bir ad deneyin" 0 0 ;;
+                                esac
+                            done
+                            while true; do
+                                up=$(dialog --stdout --insecure --passwordbox "'$user' için parolayı girin:" 0 0) || exit 1
+                                up2=$(dialog --stdout --insecure --passwordbox "Tekrar girin" 0 0) || exit 1
+                                if [ -n "$up" ]; then
+                                    if [ "$up" = "$up2" ]; then
+                                        break
+                                    fi
+                                else
+                                    dialog --msgbox "Parola boş olamaz. Tekrar deneyin" 0 0
+                                    continue
+                                fi
+                                dialog --msgbox "Parolalar eşleşmedi. Tekrar deneyin" 0 0
+                            done
+                            printf '%s:%s\n' "$user" "$up" | chroot /mnt chpasswd
                             dialog --infobox "Klavye düzeni ayarlanıyor" 0 0
                             sed -i "s/^keymap=.*/keymap=\"$lk\"/" /mnt/etc/conf.d/keymaps
+                            sed -i 's/^consolefont=.*/consolefont="lat5u-16"/' /mnt/etc/conf.d/consolefont
                         else
                             dialog --msgbox "'$efi' adında bir bölüm yok" 0 0
                             sleep 1
                             exit 1
                         fi
-                        dialog --infobox "initramfs oluşturuluyor ve önyükleyici sisteme kuruluyor. Lütfen bekleyin, bu işlem bir dakika sürebilir." 0 0
-                        mkswapfile
-                        chroot /mnt mkinitcpio -P
+                        dialog --infobox "Önyükleyici sisteme kuruluyor. Lütfen bekleyin, bu işlem bir dakika sürebilir." 0 0
                         chroot /mnt grub2-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=Kedi
                         echo "GRUB_DISABLE_OS_PROBER=false" >> /mnt/etc/default/grub
                         chroot /mnt grub2-mkconfig -o /boot/grub2/grub.cfg
@@ -930,9 +1549,9 @@ if [ "$lang" = "tr" ]; then
       done
       lk=$(dialog --stdout --menu "Klavye düzeninizi seçin:" 20 50 12 "$@") || exit 1
       if loadkeys "$lk"; then
-            dialog --msgbox "Tamam. Şimdi diskinizi cfdisk ile bölümlendirin. Bir adet DOS/MBR kök (root) bölümü oluşturun.\n\nÇift önyükleme (dual-boot) yapmadığınız sürece bu işlem diskinizi silecektir. Lütfen önemli dosyalarınızı yedekleyin.\n\nBu bir BIOS sistemi olduğu için EFI Sistem bölümü oluşturmanıza gerek yoktur." 0 0
+            dialog --msgbox "Tamam. Şimdi diskinizi nasıl bölümlendireceğinizi seçeceksiniz. cfdisk kullanırsanız bir adet DOS/MBR kök (root) bölümü oluşturun.\n\nÇift önyükleme (dual-boot) yapmadığınız sürece bu işlem diskinizi silecektir. Lütfen önemli dosyalarınızı yedekleyin.\n\nBu bir BIOS sistemi olduğu için EFI Sistem bölümü oluşturmanıza gerek yoktur." 0 0
             ins=$(dialog --stdout --menu "Kedi GNU/Linux'u nasıl kuracaksınız?" 0 0 3 \
-                1 "Diski değiştir" \
+                1 "Diski sil" \
                 2 "Başka bir Linux sisteminin yanına kur" \
                 3 "Windows veya Linux olmayan başka bir sistemin yanına kur") || exit 1
             case "$ins" in
@@ -941,7 +1560,7 @@ if [ "$lang" = "tr" ]; then
                 3) dual=y grub=2 ;;
             esac
             if [ "$dual" = n ]; then
-                dialog --defaultno --yesno "Sıradaki adımda cfdisk açılacak. Değişiklikleri yazarsanız seçtiğiniz disk silinecek. Önce önemli dosyalarınızı yedekleyin. Devam edilsin mi?" 0 0 || exit 1
+                dialog --defaultno --yesno "Seçtiğiniz disk silinecek. Önce önemli dosyalarınızı yedekleyin. Devam edilsin mi?" 0 0 || exit 1
             else
                 dialog --msgbox "Sıradaki adımda cfdisk açılacak. Yalnızca boş alanı kullanın; mevcut sistemlerinizin bölümlerini değiştirmeyin veya silmeyin. Önce önemli dosyalarınızı yedekleyin." 0 0
             fi
@@ -951,8 +1570,47 @@ if [ "$lang" = "tr" ]; then
         fi
         sleep 2
         if [ "$dual" = n ]; then
-            if cfdisk; then
-                drv=$(dialog --stdout --inputbox "Kedi GNU/Linux'u kuracağınız diski girin. 'sda' gibi bir şey olmalı: " 0 0) || exit 1
+            set --
+            for d in $(lsblk -dno NAME -e 1,7,11); do
+                if [ "$d" = "$livedisk" ]; then
+                    continue
+                fi
+                size=$(lsblk -dno SIZE /dev/"$d")
+                model=$(lsblk -dno MODEL /dev/"$d")
+                set -- "$@" "$d" "$size $model"
+            done
+            drv=$(dialog --stdout --menu "Kedi GNU/Linux'u kuracağınız sürücüyü seçin:" 0 0 5 "$@") || exit 1
+            part=$(dialog --stdout --menu "cfdisk ile elle bölümlendirin ya da sfdisk ile otomatik olarak tek bir kök bölümü oluşturun" 0 0 2 \
+                auto "Otomatik bölümlendirme" \
+                manual "Elle bölümlendirme") || exit 1
+
+            parted=
+            if [ "$part" = "manual" ]; then
+                if cfdisk /dev/"$drv"; then
+                    parted=y
+                else
+                    mparted=n
+                fi
+            else
+                dialog --infobox "Disk bölümlendiriliyor" 0 0
+                if printf 'label: dos\nsize=+, type=L, bootable\n' | sfdisk -w always -W always /dev/"$drv"; then
+                    parted=y
+                else
+                    aparted=n
+                fi
+            fi
+            if [ "$aparted" = "n" ]; then
+                dialog --msgbox "Otomatik bölümlendirme başarısız oldu. Kurulum programını (kedi-install) yeniden çalıştırın ve 'Elle bölümlendirme' seçeneğini seçin" 0 0
+                sleep 5
+                exit 1
+            fi
+            if [ "$mparted" = "n" ]; then
+                dialog --msgbox "Elle bölümlendirme başarısız oldu. Kurulum programını (kedi-install) yeniden çalıştırın" 0 0
+                sleep 5
+                exit 1
+            fi
+            if [ "$parted" = "y" ]; then
+                udevadm settle
                     if [ "$(lsblk -dno TYPE /dev/"$drv" 2>/dev/null)" = disk ]; then
                         if [ "$(blkid -s PTTYPE -o value /dev/"$drv")" != dos ]; then
                             dialog --msgbox "Bu disk 'dos' (MBR) olarak bölümlendirilmemiş. Kurulum programını tekrar çalıştırın ve cfdisk'te 'dos' seçeneğini seçin." 0 0
@@ -978,8 +1636,17 @@ if [ "$lang" = "tr" ]; then
                         chroot /mnt userdel -r kedi
                         chroot /mnt rm -f /etc/mkinitcpio-live.conf /boot/initrd.live /usr/lib/initcpio/install/pisilive /usr/lib/initcpio/hooks/pisilive
                         dialog --infobox "Tamamlandı." 0 0
-                        host=$(dialog --stdout --inputbox "Bu cihazın adı ne olsun? Ana bilgisayar adını (hostname) girin:" 0 0) || exit 1
-                        echo $host > /mnt/etc/hostname
+                        dialog --infobox "initramfs oluşturuluyor. Lütfen bekleyin, bu işlem bir dakika sürebilir." 0 0
+                        mkswapfile
+                        chroot /mnt mkinitcpio -P
+                        while true; do
+                            host=$(dialog --stdout --inputbox "Bu cihazın adı ne olsun? Ana bilgisayar adını (hostname) girin:" 0 0) || exit 1
+                            case "$host" in
+                                ""|-*|*[!a-zA-Z0-9-]*) dialog --msgbox "Geçersiz ana bilgisayar adı. Yalnızca harf, rakam ve '-' kullanın; '-' ile başlamayın. Tekrar deneyin" 0 0 ;;
+                                *) break ;;
+                            esac
+                        done
+                        echo "$host" > /mnt/etc/hostname
                         set --
                         for z in $(find /usr/share/zoneinfo -mindepth 1 -maxdepth 1 -type d | sed 's#.*/##' | sort); do
                             case "$z" in posix|Etc|right|US|Canada|Mexico|Chile|Brazil) continue ;; esac
@@ -996,34 +1663,54 @@ if [ "$lang" = "tr" ]; then
                             path="$path/${choice%/}"
                         done
                         ln -sf "$path" /mnt/etc/localtime
-                        dialog --msgbox "Şimdi root parolasını girin:" 0 0
-                        clear
-                        until chroot /mnt passwd; do
-                            dialog --msgbox "Parolalar eşleşmedi. Tekrar deneyin." 0 0
-                            clear
+                        while true; do
+                            rp=$(dialog --stdout --insecure --passwordbox "Root parolasını girin:" 0 0) || exit 1
+                            rp2=$(dialog --stdout --insecure --passwordbox "Tekrar girin" 0 0) || exit 1
+                            if [ -n "$rp" ]; then
+                                if [ "$rp" = "$rp2" ]; then
+                                    break
+                                fi
+                            else
+                                dialog --msgbox "Parola boş olamaz. Tekrar deneyin" 0 0
+                                continue
+                            fi
+                            dialog --msgbox "Parolalar eşleşmedi. Tekrar deneyin" 0 0
                         done
-                        user=$(dialog --stdout --inputbox "Bir kullanıcı oluşturun. Bu kullanıcının adı ne olsun?:" 0 0) || exit 1
-                        if chroot /mnt useradd -m -G wheel,users,audio,video -s /bin/bash $user; then
-                            dialog --msgbox "Bu kullanıcının parolasını girin." 0 0
-                            clear
-                            until chroot /mnt passwd $user; do
-                                dialog --msgbox "Parolalar eşleşmedi. Tekrar deneyin." 0 0
-                                clear
-                            done
-                        else
-                            dialog --msgbox "Geçersiz kullanıcı adı" 0 0
-                            exit 1
-                        fi
+                        printf 'root:%s\n' "$rp" | chroot /mnt chpasswd
+                        while true; do
+                            user=$(dialog --stdout --inputbox "Bir kullanıcı oluşturun. Bu kullanıcının adı ne olsun?:" 0 0) || exit 1
+                            case "$user" in
+                                ""|[!a-z_]*|*[!a-z0-9_-]*) dialog --msgbox "Geçersiz kullanıcı adı. Yalnızca küçük harf, rakam, '_' ve '-' kullanın; harf veya '_' ile başlayın. Tekrar deneyin" 0 0 ;;
+                                *)
+                                    if chroot /mnt useradd -m -G wheel,users,audio,video -s /bin/bash "$user"; then
+                                        break
+                                    fi
+                                    dialog --msgbox "'$user' kullanıcısı oluşturulamadı. Başka bir ad deneyin" 0 0 ;;
+                            esac
+                        done
+                        while true; do
+                            up=$(dialog --stdout --insecure --passwordbox "'$user' için parolayı girin:" 0 0) || exit 1
+                            up2=$(dialog --stdout --insecure --passwordbox "Tekrar girin" 0 0) || exit 1
+                            if [ -n "$up" ]; then
+                                if [ "$up" = "$up2" ]; then
+                                    break
+                                fi
+                            else
+                                dialog --msgbox "Parola boş olamaz. Tekrar deneyin" 0 0
+                                continue
+                            fi
+                            dialog --msgbox "Parolalar eşleşmedi. Tekrar deneyin" 0 0
+                        done
+                        printf '%s:%s\n' "$user" "$up" | chroot /mnt chpasswd
                         dialog --infobox "Klavye düzeni ayarlanıyor" 0 0
                         sed -i "s/^keymap=.*/keymap=\"$lk\"/" /mnt/etc/conf.d/keymaps
+                        sed -i 's/^consolefont=.*/consolefont="lat5u-16"/' /mnt/etc/conf.d/consolefont
                     else
                         dialog --msgbox "'$drv' adında bir depolama aygıtı yok. Tekrar deneyin" 0 0
                         sleep 1
                         exit 1
                     fi
-                    dialog --infobox "initramfs oluşturuluyor ve önyükleyici sisteme kuruluyor. Lütfen bekleyin, bu işlem bir dakika sürebilir." 0 0
-                    mkswapfile
-                    chroot /mnt mkinitcpio -P
+                    dialog --infobox "Önyükleyici sisteme kuruluyor. Lütfen bekleyin, bu işlem bir dakika sürebilir." 0 0
                     chroot /mnt grub2-install --target=i386-pc /dev/$drv
                     chroot /mnt grub2-mkconfig -o /boot/grub2/grub.cfg
                     if [ -f /mnt/etc/init.d/lightdm ]; then
@@ -1032,15 +1719,39 @@ if [ "$lang" = "tr" ]; then
                     swapoff /mnt/swapfile 2>/dev/null
                     umount -R /mnt
                     dialog --msgbox "Kurulum tamamlandı. Artık Kedi GNU/Linux sisteminizi yeniden başlatabilirsiniz. (reboot)" 0 0
-                else
-                    dialog --msgbox "cfdisk'te bir hata oluştu. Tekrar deneyin" 0 0
-                    sleep 2
-                    exit 1
             fi
         fi
         if [ "$grub" = 1 ]; then
-            if cfdisk; then
-                root=$(dialog --stdout --inputbox "Kedi için oluşturduğunuz bölümü girin (ör. sda5 veya nvme0n1p5):" 0 0) || exit 1
+            set --
+            for d in $(lsblk -dno NAME -e 1,7,11); do
+                if [ "$d" = "$livedisk" ]; then
+                    continue
+                fi
+                size=$(lsblk -dno SIZE /dev/"$d")
+                model=$(lsblk -dno MODEL /dev/"$d")
+                set -- "$@" "$d" "$size $model"
+            done
+            drv=$(dialog --stdout --menu "Bölümlendirilecek sürücüyü seçin:" 0 0 5 "$@") || exit 1
+            if cfdisk /dev/"$drv"; then
+                udevadm settle
+                set --
+                for r in $(lsblk -lno NAME /dev/"$drv"); do
+                    rtype=$(lsblk -dno TYPE /dev/"$r")
+                    if [ "$rtype" != "part" ]; then
+                        continue
+                    fi
+                    fstype=$(lsblk -dno FSTYPE /dev/"$r")
+                    size=$(lsblk -dno SIZE /dev/"$r")
+                    if [ -z "$fstype" ]; then
+                        fstype="Biçimlendirilmemiş"
+                    fi
+                    set -- "$@" "$r" "$size $fstype"
+                done
+                if [ $# -eq 0 ]; then
+                    dialog --msgbox "Bu diskte bölüm bulunamadı. Kurulum programını yeniden çalıştırın ve bölümleri cfdisk ile oluşturun" 0 0
+                    exit 1
+                fi
+                root=$(dialog --stdout --menu "root birimi için oluşturduğunuz bölümü seçin:" 0 0 5 "$@") || exit 1
                     if [ "$(lsblk -dno TYPE /dev/"$root" 2>/dev/null)" = part ]; then
                         mkfs.ext4 -L kedi /dev/"$root"
                         mount /dev/"$root" /mnt
@@ -1060,8 +1771,17 @@ if [ "$lang" = "tr" ]; then
                         chroot /mnt userdel -r kedi
                         chroot /mnt rm -f /etc/mkinitcpio-live.conf /boot/initrd.live /usr/lib/initcpio/install/pisilive /usr/lib/initcpio/hooks/pisilive
                         dialog --infobox "Tamamlandı." 0 0
-                        host=$(dialog --stdout --inputbox "Bu cihazın adı ne olsun? Ana bilgisayar adını (hostname) girin:" 0 0) || exit 1
-                        echo $host > /mnt/etc/hostname
+                        dialog --infobox "initramfs oluşturuluyor. Lütfen bekleyin, bu işlem bir dakika sürebilir." 0 0
+                        mkswapfile
+                        chroot /mnt mkinitcpio -P
+                        while true; do
+                            host=$(dialog --stdout --inputbox "Bu cihazın adı ne olsun? Ana bilgisayar adını (hostname) girin:" 0 0) || exit 1
+                            case "$host" in
+                                ""|-*|*[!a-zA-Z0-9-]*) dialog --msgbox "Geçersiz ana bilgisayar adı. Yalnızca harf, rakam ve '-' kullanın; '-' ile başlamayın. Tekrar deneyin" 0 0 ;;
+                                *) break ;;
+                            esac
+                        done
+                        echo "$host" > /mnt/etc/hostname
                         set --
                         for z in $(find /usr/share/zoneinfo -mindepth 1 -maxdepth 1 -type d | sed 's#.*/##' | sort); do
                             case "$z" in posix|Etc|right|US|Canada|Mexico|Chile|Brazil) continue ;; esac
@@ -1078,34 +1798,53 @@ if [ "$lang" = "tr" ]; then
                             path="$path/${choice%/}"
                         done
                         ln -sf "$path" /mnt/etc/localtime
-                        dialog --msgbox "Şimdi root parolasını girin:" 0 0
-                        clear
-                        until chroot /mnt passwd; do
-                            dialog --msgbox "Parolalar eşleşmedi. Tekrar deneyin." 0 0
-                            clear
+                        while true; do
+                            rp=$(dialog --stdout --insecure --passwordbox "Root parolasını girin:" 0 0) || exit 1
+                            rp2=$(dialog --stdout --insecure --passwordbox "Tekrar girin" 0 0) || exit 1
+                            if [ -n "$rp" ]; then
+                                if [ "$rp" = "$rp2" ]; then
+                                    break
+                                fi
+                            else
+                                dialog --msgbox "Parola boş olamaz. Tekrar deneyin" 0 0
+                                continue
+                            fi
+                            dialog --msgbox "Parolalar eşleşmedi. Tekrar deneyin" 0 0
                         done
-                        user=$(dialog --stdout --inputbox "Bir kullanıcı oluşturun. Bu kullanıcının adı ne olsun?:" 0 0) || exit 1
-                        if chroot /mnt useradd -m -G wheel,users,audio,video -s /bin/bash $user; then
-                            dialog --msgbox "Bu kullanıcının parolasını girin." 0 0
-                            clear
-                            until chroot /mnt passwd $user; do
-                                dialog --msgbox "Parolalar eşleşmedi. Tekrar deneyin." 0 0
-                                clear
-                            done
-                        else
-                            dialog --msgbox "Geçersiz kullanıcı adı" 0 0
-                            exit 1
-                        fi
+                        printf 'root:%s\n' "$rp" | chroot /mnt chpasswd
+                        while true; do
+                            user=$(dialog --stdout --inputbox "Bir kullanıcı oluşturun. Bu kullanıcının adı ne olsun?:" 0 0) || exit 1
+                            case "$user" in
+                                ""|[!a-z_]*|*[!a-z0-9_-]*) dialog --msgbox "Geçersiz kullanıcı adı. Yalnızca küçük harf, rakam, '_' ve '-' kullanın; harf veya '_' ile başlayın. Tekrar deneyin" 0 0 ;;
+                                *)
+                                    if chroot /mnt useradd -m -G wheel,users,audio,video -s /bin/bash "$user"; then
+                                        break
+                                    fi
+                                    dialog --msgbox "'$user' kullanıcısı oluşturulamadı. Başka bir ad deneyin" 0 0 ;;
+                            esac
+                        done
+                        while true; do
+                            up=$(dialog --stdout --insecure --passwordbox "'$user' için parolayı girin:" 0 0) || exit 1
+                            up2=$(dialog --stdout --insecure --passwordbox "Tekrar girin" 0 0) || exit 1
+                            if [ -n "$up" ]; then
+                                if [ "$up" = "$up2" ]; then
+                                    break
+                                fi
+                            else
+                                dialog --msgbox "Parola boş olamaz. Tekrar deneyin" 0 0
+                                continue
+                            fi
+                            dialog --msgbox "Parolalar eşleşmedi. Tekrar deneyin" 0 0
+                        done
+                        printf '%s:%s\n' "$user" "$up" | chroot /mnt chpasswd
                         dialog --infobox "Klavye düzeni ayarlanıyor" 0 0
                         sed -i "s/^keymap=.*/keymap=\"$lk\"/" /mnt/etc/conf.d/keymaps
+                        sed -i 's/^consolefont=.*/consolefont="lat5u-16"/' /mnt/etc/conf.d/consolefont
                     else
                         dialog --msgbox "'$root' adında bir depolama aygıtı yok. Tekrar deneyin" 0 0
                         sleep 1
                         exit 1
                     fi
-                    dialog --infobox "initramfs oluşturuluyor. Lütfen bekleyin, bu işlem bir dakika sürebilir." 0 0
-                    mkswapfile
-                    chroot /mnt mkinitcpio -P
                     dialog --msgbox "GRUB'a Kedi GNU/Linux girdisi eklemek için mevcut Linux sisteminizde os-prober ve grub/grub2-mkconfig komutlarını çalıştırın." 0 0
                     if [ -f /mnt/etc/init.d/lightdm ]; then
                         chroot /mnt rc-update add lightdm default
@@ -1113,7 +1852,7 @@ if [ "$lang" = "tr" ]; then
                     swapoff /mnt/swapfile 2>/dev/null
                     umount -R /mnt
                     sleep 0.5
-                    dialog --msgbox "Kurulum tamamlandı. Artık yeni Kedi Linux sisteminizi yeniden başlatabilirsiniz." 0 0
+                    dialog --msgbox "Kurulum tamamlandı. Artık Kedi GNU/Linux sisteminizi yeniden başlatabilirsiniz." 0 0
                 else
                     dialog --msgbox "cfdisk'te bir hata oluştu. Tekrar deneyin" 0 0
                     sleep 2
@@ -1121,8 +1860,36 @@ if [ "$lang" = "tr" ]; then
             fi
         fi
         if [ "$grub" = 2 ]; then
-            if cfdisk; then
-                root=$(dialog --stdout --inputbox "Kedi için oluşturduğunuz bölümü girin (ör. sda5 veya nvme0n1p5):" 0 0) || exit 1
+            set --
+            for d in $(lsblk -dno NAME -e 1,7,11); do
+                if [ "$d" = "$livedisk" ]; then
+                    continue
+                fi
+                size=$(lsblk -dno SIZE /dev/"$d")
+                model=$(lsblk -dno MODEL /dev/"$d")
+                set -- "$@" "$d" "$size $model"
+            done
+            drv=$(dialog --stdout --menu "Bölümlendirilecek sürücüyü seçin:" 0 0 5 "$@") || exit 1
+            if cfdisk /dev/"$drv"; then
+                udevadm settle
+                set --
+                for r in $(lsblk -lno NAME /dev/"$drv"); do
+                    rtype=$(lsblk -dno TYPE /dev/"$r")
+                    if [ "$rtype" != "part" ]; then
+                        continue
+                    fi
+                    fstype=$(lsblk -dno FSTYPE /dev/"$r")
+                    size=$(lsblk -dno SIZE /dev/"$r")
+                    if [ -z "$fstype" ]; then
+                        fstype="Biçimlendirilmemiş"
+                    fi
+                    set -- "$@" "$r" "$size $fstype"
+                done
+                if [ $# -eq 0 ]; then
+                    dialog --msgbox "Bu diskte bölüm bulunamadı. Kurulum programını yeniden çalıştırın ve bölümleri cfdisk ile oluşturun" 0 0
+                    exit 1
+                fi
+                root=$(dialog --stdout --menu "root birimi için oluşturduğunuz bölümü seçin:" 0 0 5 "$@") || exit 1
                     if [ "$(lsblk -dno TYPE /dev/"$root" 2>/dev/null)" = part ]; then
                         mkfs.ext4 -L kedi /dev/"$root"
                         mount /dev/"$root" /mnt
@@ -1143,8 +1910,17 @@ if [ "$lang" = "tr" ]; then
                         chroot /mnt userdel -r kedi
                         chroot /mnt rm -f /etc/mkinitcpio-live.conf /boot/initrd.live /usr/lib/initcpio/install/pisilive /usr/lib/initcpio/hooks/pisilive
                         dialog --infobox "Tamamlandı." 0 0
-                        host=$(dialog --stdout --inputbox "Bu cihazın adı ne olsun? Ana bilgisayar adını (hostname) girin:" 0 0) || exit 1
-                        echo $host > /mnt/etc/hostname
+                        dialog --infobox "initramfs oluşturuluyor. Lütfen bekleyin, bu işlem bir dakika sürebilir." 0 0
+                        mkswapfile
+                        chroot /mnt mkinitcpio -P
+                        while true; do
+                            host=$(dialog --stdout --inputbox "Bu cihazın adı ne olsun? Ana bilgisayar adını (hostname) girin:" 0 0) || exit 1
+                            case "$host" in
+                                ""|-*|*[!a-zA-Z0-9-]*) dialog --msgbox "Geçersiz ana bilgisayar adı. Yalnızca harf, rakam ve '-' kullanın; '-' ile başlamayın. Tekrar deneyin" 0 0 ;;
+                                *) break ;;
+                            esac
+                        done
+                        echo "$host" > /mnt/etc/hostname
                         set --
                         for z in $(find /usr/share/zoneinfo -mindepth 1 -maxdepth 1 -type d | sed 's#.*/##' | sort); do
                             case "$z" in posix|Etc|right|US|Canada|Mexico|Chile|Brazil) continue ;; esac
@@ -1161,30 +1937,49 @@ if [ "$lang" = "tr" ]; then
                             path="$path/${choice%/}"
                         done
                         ln -sf "$path" /mnt/etc/localtime
-                        dialog --msgbox "Şimdi root parolasını girin:" 0 0
-                        clear
-                        until chroot /mnt passwd; do
-                            dialog --msgbox "Parolalar eşleşmedi. Tekrar deneyin." 0 0
-                            clear
+                        while true; do
+                            rp=$(dialog --stdout --insecure --passwordbox "Root parolasını girin:" 0 0) || exit 1
+                            rp2=$(dialog --stdout --insecure --passwordbox "Tekrar girin" 0 0) || exit 1
+                            if [ -n "$rp" ]; then
+                                if [ "$rp" = "$rp2" ]; then
+                                    break
+                                fi
+                            else
+                                dialog --msgbox "Parola boş olamaz. Tekrar deneyin" 0 0
+                                continue
+                            fi
+                            dialog --msgbox "Parolalar eşleşmedi. Tekrar deneyin" 0 0
                         done
-                        user=$(dialog --stdout --inputbox "Bir kullanıcı oluşturun. Bu kullanıcının adı ne olsun?:" 0 0) || exit 1
-                        if chroot /mnt useradd -m -G wheel,users,audio,video -s /bin/bash $user; then
-                            dialog --msgbox "Bu kullanıcının parolasını girin." 0 0
-                            clear
-                            until chroot /mnt passwd $user; do
-                                dialog --msgbox "Parolalar eşleşmedi. Tekrar deneyin." 0 0
-                                clear
-                            done
-                        else
-                            dialog --msgbox "Geçersiz kullanıcı adı" 0 0
-                            sleep 1
-                            exit 1
-                        fi
+                        printf 'root:%s\n' "$rp" | chroot /mnt chpasswd
+                        while true; do
+                            user=$(dialog --stdout --inputbox "Bir kullanıcı oluşturun. Bu kullanıcının adı ne olsun?:" 0 0) || exit 1
+                            case "$user" in
+                                ""|[!a-z_]*|*[!a-z0-9_-]*) dialog --msgbox "Geçersiz kullanıcı adı. Yalnızca küçük harf, rakam, '_' ve '-' kullanın; harf veya '_' ile başlayın. Tekrar deneyin" 0 0 ;;
+                                *)
+                                    if chroot /mnt useradd -m -G wheel,users,audio,video -s /bin/bash "$user"; then
+                                        break
+                                    fi
+                                    dialog --msgbox "'$user' kullanıcısı oluşturulamadı. Başka bir ad deneyin" 0 0 ;;
+                            esac
+                        done
+                        while true; do
+                            up=$(dialog --stdout --insecure --passwordbox "'$user' için parolayı girin:" 0 0) || exit 1
+                            up2=$(dialog --stdout --insecure --passwordbox "Tekrar girin" 0 0) || exit 1
+                            if [ -n "$up" ]; then
+                                if [ "$up" = "$up2" ]; then
+                                    break
+                                fi
+                            else
+                                dialog --msgbox "Parola boş olamaz. Tekrar deneyin" 0 0
+                                continue
+                            fi
+                            dialog --msgbox "Parolalar eşleşmedi. Tekrar deneyin" 0 0
+                        done
+                        printf '%s:%s\n' "$user" "$up" | chroot /mnt chpasswd
                         dialog --infobox "Klavye düzeni ayarlanıyor" 0 0
                         sed -i "s/^keymap=.*/keymap=\"$lk\"/" /mnt/etc/conf.d/keymaps
-                        dialog --infobox "initramfs oluşturuluyor ve önyükleyici sisteme kuruluyor. Lütfen bekleyin, bu işlem bir dakika sürebilir." 0 0
-                        mkswapfile
-                        chroot /mnt mkinitcpio -P
+                        sed -i 's/^consolefont=.*/consolefont="lat5u-16"/' /mnt/etc/conf.d/consolefont
+                        dialog --infobox "Önyükleyici sisteme kuruluyor. Lütfen bekleyin, bu işlem bir dakika sürebilir." 0 0
                         disk=$(lsblk -no pkname /dev/"$root")
                         chroot /mnt grub2-install --target=i386-pc /dev/"$disk"
                         echo "GRUB_DISABLE_OS_PROBER=false" >> /mnt/etc/default/grub
