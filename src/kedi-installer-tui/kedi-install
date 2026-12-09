@@ -22,10 +22,26 @@ fail() {
     exit 1
 }
 
+LOG=/tmp/kedi-install.log
+FAILFILE=/tmp/kedi-install.fail
+
+# for use inside the progress-bar group: it runs in a pipe, so record the failure and leave the group
+gfail() {
+    printf '%s\n' "$1" > "$FAILFILE"
+    exit 1
+}
+
+# one instruction for dialog --gauge: percent and label
+say() {
+    printf 'XXX\n%s\n%s\nXXX\n' "$1" "$2"
+}
+
 # Pisi package manager is killed by OOM Killer on machines with less than about 1.2 GB of RAM if there is no swapfile on updates and new package installations
 mkswapfile() {
     if [ "$(awk '/^MemTotal:/ {print $2}' /proc/meminfo)" -lt 1200000 ]; then
-        if [ "$lang" = "tr" ]; then
+        if [ "$1" = quiet ]; then
+            :
+        elif [ "$lang" = "tr" ]; then
             dialog --infobox "Düşük RAM algılandı. swap dosyası oluşturuluyor..." 0 0
             sleep 1
         else
@@ -147,39 +163,44 @@ if [ "$lang" = "en" ]; then
                         mkfs.ext4 -L kedi /dev/"$drv$pp"2 || fail "Failed to create the root filesystem."
                         mount /dev/"$drv$pp"2 /mnt || fail "Failed to mount the root filesystem."
                         sleep 1
-                        dialog --infobox "Copying the Kedi GNU/Linux live system to selected storage device. This may take a minute." 0 0
-                        cp -ax /run/pisilive/sfs/. /mnt/ || fail "Failed to copy the live system."
-                        dialog --infobox "Creating boot directory" 0 0
-                        if mkdir -p /mnt/boot/efi; then
-                        dialog --infobox "Created boot directory." 0 0
-                        fi
-                        dialog --infobox "Mounting boot filesystem" 0 0
-                        if mount /dev/"$drv$pp"1 /mnt/boot/efi; then
-                            dialog --infobox "Done" 0 0
-                        else
-                            fail "Failed to mount the EFI partition."
-                        fi
-                        dialog --infobox "Attempting to chroot into installed system." 0 0
-                        sleep 1
-                        mounted=y
-                        for d in dev proc sys run; do
-                            mount --rbind /$d /mnt/$d || mounted=n
-                        done
-                        if [ "$mounted" = y ]; then
+                        rm -f "$FAILFILE"
+                        {
+                            say 0 "Copying the system"
+                            total=$(df -k /run/pisilive/sfs | awk 'NR==2 {print $3}')
+                            base=$(df -k /mnt | awk 'NR==2 {print $3}')
+                            [ "$total" -gt 0 ] 2>/dev/null || total=1
+                            cp -ax /run/pisilive/sfs/. /mnt/ >> "$LOG" 2>&1 &
+                            cpid=$!
+                            while kill -0 "$cpid" 2>/dev/null; do
+                                now=$(df -k /mnt | awk 'NR==2 {print $3}')
+                                pct=$(( 70 * (now - base) / total ))
+                                [ "$pct" -gt 69 ] && pct=69
+                                [ "$pct" -lt 0 ] && pct=0
+                                say "$pct" "Copying the system"
+                                sleep 1
+                            done
+                            wait "$cpid" || gfail "Failed to copy the live system."
+                            say 70 "Preparing the installed system"
+                            mkdir -p /mnt/boot/efi >> "$LOG" 2>&1
+                            mount /dev/"$drv$pp"1 /mnt/boot/efi >> "$LOG" 2>&1 || gfail "Failed to mount the EFI partition."
+                            mounted=y
+                            for d in dev proc sys run; do
+                                mount --rbind /$d /mnt/$d >> "$LOG" 2>&1 || mounted=n
+                            done
+                            [ "$mounted" = y ] || gfail "An error occurred. Exiting"
                             echo "UUID=$(blkid -s UUID -o value /dev/"$drv$pp"2)  /          ext4  defaults    0 1" >> /mnt/etc/fstab
                             echo "UUID=$(blkid -s UUID -o value /dev/"$drv$pp"1)  /boot/efi  vfat  umask=0077  0 2" >> /mnt/etc/fstab
-                        else
-                            dialog --msgbox "An error occurred. Exiting" 0 0
-                            exit 1
+                            chroot /mnt rm -f /etc/conf.d/agetty.tty1 >> "$LOG" 2>&1
+                            chroot /mnt userdel -r kedi >> "$LOG" 2>&1
+                            chroot /mnt rm -f /etc/mkinitcpio-live.conf /boot/initrd.live /usr/lib/initcpio/install/pisilive /usr/lib/initcpio/hooks/pisilive >> "$LOG" 2>&1
+                            say 72 "Building the initramfs"
+                            mkswapfile quiet >> "$LOG" 2>&1
+                            chroot /mnt mkinitcpio -P >> "$LOG" 2>&1 || gfail "Failed to build the initramfs."
+                            say 100 "Building the initramfs"
+                        } | dialog --title "Installing Kedi GNU/Linux" --gauge "Please wait..." 8 60 0
+                        if [ -f "$FAILFILE" ]; then
+                            fail "$(cat "$FAILFILE")"
                         fi
-                        dialog --infobox "Removing live parts. If this gives an error, that means the component didnt exist in the first place. Thats fine." 0 0
-                        chroot /mnt rm -f /etc/conf.d/agetty.tty1
-                        chroot /mnt userdel -r kedi
-                        chroot /mnt rm -f /etc/mkinitcpio-live.conf /boot/initrd.live /usr/lib/initcpio/install/pisilive /usr/lib/initcpio/hooks/pisilive
-                        dialog --infobox "Done." 0 0
-                        dialog --infobox "Making initramfs. Please wait, as this may take a minute." 0 0
-                        mkswapfile
-                        chroot /mnt mkinitcpio -P || fail "Failed to build the initramfs."
                         while true; do
                             host=$(dialog --stdout --inputbox "What should this device be called? Enter the hostname:" 0 0) || exit 1
                             case "$host" in
@@ -304,28 +325,41 @@ if [ "$lang" = "en" ]; then
                         mkfs.ext4 -L kedi /dev/"$root" || fail "Failed to create the root filesystem."
                         mount /dev/"$root" /mnt || fail "Failed to mount the root filesystem."
                         sleep 1
-                        dialog --infobox "Copying the Kedi GNU/Linux live system to selected storage device. This may take a minute." 0 0
-                        cp -ax /run/pisilive/sfs/. /mnt/ || fail "Failed to copy the live system."
-                        dialog --infobox "Attempting to chroot into installed system." 0 0
-                        sleep 1
-                        mounted=y
-                        for d in dev proc sys run; do
-                            mount --rbind /$d /mnt/$d || mounted=n
-                        done
-                        if [ "$mounted" = y ]; then
+                        rm -f "$FAILFILE"
+                        {
+                            say 0 "Copying the system"
+                            total=$(df -k /run/pisilive/sfs | awk 'NR==2 {print $3}')
+                            base=$(df -k /mnt | awk 'NR==2 {print $3}')
+                            [ "$total" -gt 0 ] 2>/dev/null || total=1
+                            cp -ax /run/pisilive/sfs/. /mnt/ >> "$LOG" 2>&1 &
+                            cpid=$!
+                            while kill -0 "$cpid" 2>/dev/null; do
+                                now=$(df -k /mnt | awk 'NR==2 {print $3}')
+                                pct=$(( 70 * (now - base) / total ))
+                                [ "$pct" -gt 69 ] && pct=69
+                                [ "$pct" -lt 0 ] && pct=0
+                                say "$pct" "Copying the system"
+                                sleep 1
+                            done
+                            wait "$cpid" || gfail "Failed to copy the live system."
+                            say 70 "Preparing the installed system"
+                            mounted=y
+                            for d in dev proc sys run; do
+                                mount --rbind /$d /mnt/$d >> "$LOG" 2>&1 || mounted=n
+                            done
+                            [ "$mounted" = y ] || gfail "An error occurred. Exiting"
                             echo "UUID=$(blkid -s UUID -o value /dev/"$root")  /          ext4  defaults    0 1" >> /mnt/etc/fstab
-                        else
-                            dialog --msgbox "An error occurred. Exiting" 0 0
-                            exit 1
+                            chroot /mnt rm -f /etc/conf.d/agetty.tty1 >> "$LOG" 2>&1
+                            chroot /mnt userdel -r kedi >> "$LOG" 2>&1
+                            chroot /mnt rm -f /etc/mkinitcpio-live.conf /boot/initrd.live /usr/lib/initcpio/install/pisilive /usr/lib/initcpio/hooks/pisilive >> "$LOG" 2>&1
+                            say 72 "Building the initramfs"
+                            mkswapfile quiet >> "$LOG" 2>&1
+                            chroot /mnt mkinitcpio -P >> "$LOG" 2>&1 || gfail "Failed to build the initramfs."
+                            say 100 "Building the initramfs"
+                        } | dialog --title "Installing Kedi GNU/Linux" --gauge "Please wait..." 8 60 0
+                        if [ -f "$FAILFILE" ]; then
+                            fail "$(cat "$FAILFILE")"
                         fi
-                        dialog --infobox "Removing live parts. If this gives an error, that means the component didnt exist in the first place. Thats fine." 0 0
-                        chroot /mnt rm -f /etc/conf.d/agetty.tty1
-                        chroot /mnt userdel -r kedi
-                        chroot /mnt rm -f /etc/mkinitcpio-live.conf /boot/initrd.live /usr/lib/initcpio/install/pisilive /usr/lib/initcpio/hooks/pisilive
-                        dialog --infobox "Done." 0 0
-                        dialog --infobox "Making initramfs. Please wait, as this may take a minute." 0 0
-                        mkswapfile
-                        chroot /mnt mkinitcpio -P || fail "Failed to build the initramfs."
                         while true; do
                             host=$(dialog --stdout --inputbox "What should this device be called? Enter the hostname:" 0 0) || exit 1
                             case "$host" in
@@ -483,39 +517,44 @@ if [ "$lang" = "en" ]; then
                             mkfs.ext4 -L kedi /dev/"$root" || fail "Failed to create the root filesystem."
                             mount /dev/"$root" /mnt || fail "Failed to mount the root filesystem."
                             sleep 1
-                            dialog --infobox "Copying the Kedi GNU/Linux live system to selected storage device. This may take a minute." 0 0
-                            cp -ax /run/pisilive/sfs/. /mnt/ || fail "Failed to copy the live system."
-                            dialog --infobox "Creating boot directory" 0 0
-                            if mkdir -p /mnt/boot/efi; then
-                            dialog --infobox "Created boot directory." 0 0
-                            fi
-                            dialog --infobox "Mounting boot filesystem" 0 0
-                            if mount /dev/"$efi" /mnt/boot/efi; then
-                                dialog --infobox "Done" 0 0
-                            else
-                                fail "Failed to mount the EFI partition."
-                            fi
-                            dialog --infobox "Attempting to chroot into installed system." 0 0
-                            sleep 1
-                            mounted=y
-                            for d in dev proc sys run; do
-                                mount --rbind /$d /mnt/$d || mounted=n
-                            done
-                            if [ "$mounted" = y ]; then
+                            rm -f "$FAILFILE"
+                            {
+                                say 0 "Copying the system"
+                                total=$(df -k /run/pisilive/sfs | awk 'NR==2 {print $3}')
+                                base=$(df -k /mnt | awk 'NR==2 {print $3}')
+                                [ "$total" -gt 0 ] 2>/dev/null || total=1
+                                cp -ax /run/pisilive/sfs/. /mnt/ >> "$LOG" 2>&1 &
+                                cpid=$!
+                                while kill -0 "$cpid" 2>/dev/null; do
+                                    now=$(df -k /mnt | awk 'NR==2 {print $3}')
+                                    pct=$(( 70 * (now - base) / total ))
+                                    [ "$pct" -gt 69 ] && pct=69
+                                    [ "$pct" -lt 0 ] && pct=0
+                                    say "$pct" "Copying the system"
+                                    sleep 1
+                                done
+                                wait "$cpid" || gfail "Failed to copy the live system."
+                                say 70 "Preparing the installed system"
+                                mkdir -p /mnt/boot/efi >> "$LOG" 2>&1
+                                mount /dev/"$efi" /mnt/boot/efi >> "$LOG" 2>&1 || gfail "Failed to mount the EFI partition."
+                                mounted=y
+                                for d in dev proc sys run; do
+                                    mount --rbind /$d /mnt/$d >> "$LOG" 2>&1 || mounted=n
+                                done
+                                [ "$mounted" = y ] || gfail "An error occurred. Exiting"
                                 echo "UUID=$(blkid -s UUID -o value /dev/"$root")  /          ext4  defaults    0 1" >> /mnt/etc/fstab
                                 echo "UUID=$(blkid -s UUID -o value /dev/"$efi")  /boot/efi  vfat  umask=0077  0 2" >> /mnt/etc/fstab
-                            else
-                                dialog --msgbox "An error occurred. Exiting" 0 0
-                                exit 1
+                                chroot /mnt rm -f /etc/conf.d/agetty.tty1 >> "$LOG" 2>&1
+                                chroot /mnt userdel -r kedi >> "$LOG" 2>&1
+                                chroot /mnt rm -f /etc/mkinitcpio-live.conf /boot/initrd.live /usr/lib/initcpio/install/pisilive /usr/lib/initcpio/hooks/pisilive >> "$LOG" 2>&1
+                                say 72 "Building the initramfs"
+                                mkswapfile quiet >> "$LOG" 2>&1
+                                chroot /mnt mkinitcpio -P >> "$LOG" 2>&1 || gfail "Failed to build the initramfs."
+                                say 100 "Building the initramfs"
+                            } | dialog --title "Installing Kedi GNU/Linux" --gauge "Please wait..." 8 60 0
+                            if [ -f "$FAILFILE" ]; then
+                                fail "$(cat "$FAILFILE")"
                             fi
-                            dialog --infobox "Removing live parts. If this gives an error, that means the component didnt exist in the first place. Thats fine." 0 0
-                            chroot /mnt rm -f /etc/conf.d/agetty.tty1
-                            chroot /mnt userdel -r kedi
-                            chroot /mnt rm -f /etc/mkinitcpio-live.conf /boot/initrd.live /usr/lib/initcpio/install/pisilive /usr/lib/initcpio/hooks/pisilive
-                            dialog --infobox "Done." 0 0
-                            dialog --infobox "Making initramfs. Please wait, as this may take a minute." 0 0
-                            mkswapfile
-                            chroot /mnt mkinitcpio -P || fail "Failed to build the initramfs."
                             while true; do
                                 host=$(dialog --stdout --inputbox "What should this device be called? Enter the hostname:" 0 0) || exit 1
                                 case "$host" in
@@ -683,28 +722,41 @@ if [ "$lang" = "en" ]; then
                         mkfs.ext4 -L kedi /dev/"$drv$pp"1 || fail "Failed to create the root filesystem."
                         mount /dev/"$drv$pp"1 /mnt || fail "Failed to mount the root filesystem."
                         sleep 1
-                        dialog --infobox "Copying the Kedi GNU/Linux live system to selected storage device. This may take a minute." 0 0
-                        cp -ax /run/pisilive/sfs/. /mnt/ || fail "Failed to copy the live system."
-                        dialog --infobox "Attempting to chroot into installed system." 0 0
-                        sleep 1
-                        mounted=y
-                        for d in dev proc sys run; do
-                            mount --rbind /$d /mnt/$d || mounted=n
-                        done
-                        if [ "$mounted" = y ]; then
+                        rm -f "$FAILFILE"
+                        {
+                            say 0 "Copying the system"
+                            total=$(df -k /run/pisilive/sfs | awk 'NR==2 {print $3}')
+                            base=$(df -k /mnt | awk 'NR==2 {print $3}')
+                            [ "$total" -gt 0 ] 2>/dev/null || total=1
+                            cp -ax /run/pisilive/sfs/. /mnt/ >> "$LOG" 2>&1 &
+                            cpid=$!
+                            while kill -0 "$cpid" 2>/dev/null; do
+                                now=$(df -k /mnt | awk 'NR==2 {print $3}')
+                                pct=$(( 70 * (now - base) / total ))
+                                [ "$pct" -gt 69 ] && pct=69
+                                [ "$pct" -lt 0 ] && pct=0
+                                say "$pct" "Copying the system"
+                                sleep 1
+                            done
+                            wait "$cpid" || gfail "Failed to copy the live system."
+                            say 70 "Preparing the installed system"
+                            mounted=y
+                            for d in dev proc sys run; do
+                                mount --rbind /$d /mnt/$d >> "$LOG" 2>&1 || mounted=n
+                            done
+                            [ "$mounted" = y ] || gfail "An error occurred. Exiting"
                             echo "UUID=$(blkid -s UUID -o value /dev/"$drv$pp"1)  /          ext4  defaults    0 1" >> /mnt/etc/fstab
-                        else
-                            dialog --msgbox "An error occurred. Exiting" 0 0
-                            exit 1
+                            chroot /mnt rm -f /etc/conf.d/agetty.tty1 >> "$LOG" 2>&1
+                            chroot /mnt userdel -r kedi >> "$LOG" 2>&1
+                            chroot /mnt rm -f /etc/mkinitcpio-live.conf /boot/initrd.live /usr/lib/initcpio/install/pisilive /usr/lib/initcpio/hooks/pisilive >> "$LOG" 2>&1
+                            say 72 "Building the initramfs"
+                            mkswapfile quiet >> "$LOG" 2>&1
+                            chroot /mnt mkinitcpio -P >> "$LOG" 2>&1 || gfail "Failed to build the initramfs."
+                            say 100 "Building the initramfs"
+                        } | dialog --title "Installing Kedi GNU/Linux" --gauge "Please wait..." 8 60 0
+                        if [ -f "$FAILFILE" ]; then
+                            fail "$(cat "$FAILFILE")"
                         fi
-                        dialog --infobox "Removing live parts. If this gives an error, that means the component didnt exist in the first place. Thats fine." 0 0
-                        chroot /mnt rm -f /etc/conf.d/agetty.tty1
-                        chroot /mnt userdel -r kedi
-                        chroot /mnt rm -f /etc/mkinitcpio-live.conf /boot/initrd.live /usr/lib/initcpio/install/pisilive /usr/lib/initcpio/hooks/pisilive
-                        dialog --infobox "Done." 0 0
-                        dialog --infobox "Making initramfs. Please wait, as this may take a minute." 0 0
-                        mkswapfile
-                        chroot /mnt mkinitcpio -P || fail "Failed to build the initramfs."
                         while true; do
                             host=$(dialog --stdout --inputbox "What should this device be called? Enter the hostname:" 0 0) || exit 1
                             case "$host" in
@@ -828,28 +880,41 @@ if [ "$lang" = "en" ]; then
                         mkfs.ext4 -L kedi /dev/"$root" || fail "Failed to create the root filesystem."
                         mount /dev/"$root" /mnt || fail "Failed to mount the root filesystem."
                         sleep 1
-                        dialog --infobox "Copying the Kedi GNU/Linux live system to selected storage device. This may take a minute." 0 0
-                        cp -ax /run/pisilive/sfs/. /mnt/ || fail "Failed to copy the live system."
-                        dialog --infobox "Attempting to chroot into installed system." 0 0
-                        sleep 1
-                        mounted=y
-                        for d in dev proc sys run; do
-                            mount --rbind /$d /mnt/$d || mounted=n
-                        done
-                        if [ "$mounted" = y ]; then
+                        rm -f "$FAILFILE"
+                        {
+                            say 0 "Copying the system"
+                            total=$(df -k /run/pisilive/sfs | awk 'NR==2 {print $3}')
+                            base=$(df -k /mnt | awk 'NR==2 {print $3}')
+                            [ "$total" -gt 0 ] 2>/dev/null || total=1
+                            cp -ax /run/pisilive/sfs/. /mnt/ >> "$LOG" 2>&1 &
+                            cpid=$!
+                            while kill -0 "$cpid" 2>/dev/null; do
+                                now=$(df -k /mnt | awk 'NR==2 {print $3}')
+                                pct=$(( 70 * (now - base) / total ))
+                                [ "$pct" -gt 69 ] && pct=69
+                                [ "$pct" -lt 0 ] && pct=0
+                                say "$pct" "Copying the system"
+                                sleep 1
+                            done
+                            wait "$cpid" || gfail "Failed to copy the live system."
+                            say 70 "Preparing the installed system"
+                            mounted=y
+                            for d in dev proc sys run; do
+                                mount --rbind /$d /mnt/$d >> "$LOG" 2>&1 || mounted=n
+                            done
+                            [ "$mounted" = y ] || gfail "An error occurred. Exiting"
                             echo "UUID=$(blkid -s UUID -o value /dev/"$root")  /          ext4  defaults    0 1" >> /mnt/etc/fstab
-                        else
-                            dialog --msgbox "An error occurred. Exiting" 0 0
-                            exit 1
+                            chroot /mnt rm -f /etc/conf.d/agetty.tty1 >> "$LOG" 2>&1
+                            chroot /mnt userdel -r kedi >> "$LOG" 2>&1
+                            chroot /mnt rm -f /etc/mkinitcpio-live.conf /boot/initrd.live /usr/lib/initcpio/install/pisilive /usr/lib/initcpio/hooks/pisilive >> "$LOG" 2>&1
+                            say 72 "Building the initramfs"
+                            mkswapfile quiet >> "$LOG" 2>&1
+                            chroot /mnt mkinitcpio -P >> "$LOG" 2>&1 || gfail "Failed to build the initramfs."
+                            say 100 "Building the initramfs"
+                        } | dialog --title "Installing Kedi GNU/Linux" --gauge "Please wait..." 8 60 0
+                        if [ -f "$FAILFILE" ]; then
+                            fail "$(cat "$FAILFILE")"
                         fi
-                        dialog --infobox "Removing live parts. If this gives an error, that means the component didnt exist in the first place. Thats fine." 0 0
-                        chroot /mnt rm -f /etc/conf.d/agetty.tty1
-                        chroot /mnt userdel -r kedi
-                        chroot /mnt rm -f /etc/mkinitcpio-live.conf /boot/initrd.live /usr/lib/initcpio/install/pisilive /usr/lib/initcpio/hooks/pisilive
-                        dialog --infobox "Done." 0 0
-                        dialog --infobox "Making initramfs. Please wait, as this may take a minute." 0 0
-                        mkswapfile
-                        chroot /mnt mkinitcpio -P || fail "Failed to build the initramfs."
                         while true; do
                             host=$(dialog --stdout --inputbox "What should this device be called? Enter the hostname:" 0 0) || exit 1
                             case "$host" in
@@ -976,29 +1041,41 @@ if [ "$lang" = "en" ]; then
                         mkfs.ext4 -L kedi /dev/"$root" || fail "Failed to create the root filesystem."
                         mount /dev/"$root" /mnt || fail "Failed to mount the root filesystem."
                         sleep 1
-                        dialog --infobox "Copying the Kedi GNU/Linux live system to selected storage device. This may take a minute." 0 0
-                        cp -ax /run/pisilive/sfs/. /mnt/ || fail "Failed to copy the live system."
-                        dialog --infobox "Attempting to chroot into installed system." 0 0
-                        sleep 1
-                        mounted=y
-                        for d in dev proc sys run; do
-                            mount --rbind /$d /mnt/$d || mounted=n
-                        done
-                        if [ "$mounted" = y ]; then
+                        rm -f "$FAILFILE"
+                        {
+                            say 0 "Copying the system"
+                            total=$(df -k /run/pisilive/sfs | awk 'NR==2 {print $3}')
+                            base=$(df -k /mnt | awk 'NR==2 {print $3}')
+                            [ "$total" -gt 0 ] 2>/dev/null || total=1
+                            cp -ax /run/pisilive/sfs/. /mnt/ >> "$LOG" 2>&1 &
+                            cpid=$!
+                            while kill -0 "$cpid" 2>/dev/null; do
+                                now=$(df -k /mnt | awk 'NR==2 {print $3}')
+                                pct=$(( 70 * (now - base) / total ))
+                                [ "$pct" -gt 69 ] && pct=69
+                                [ "$pct" -lt 0 ] && pct=0
+                                say "$pct" "Copying the system"
+                                sleep 1
+                            done
+                            wait "$cpid" || gfail "Failed to copy the live system."
+                            say 70 "Preparing the installed system"
+                            mounted=y
+                            for d in dev proc sys run; do
+                                mount --rbind /$d /mnt/$d >> "$LOG" 2>&1 || mounted=n
+                            done
+                            [ "$mounted" = y ] || gfail "An error occurred. Exiting"
                             echo "UUID=$(blkid -s UUID -o value /dev/$root)  /  ext4  defaults  0 1" >> /mnt/etc/fstab
-                        else
-                            dialog --msgbox "An error occurred. Exiting" 0 0
-                            sleep 1
-                            exit 1
+                            chroot /mnt rm -f /etc/conf.d/agetty.tty1 >> "$LOG" 2>&1
+                            chroot /mnt userdel -r kedi >> "$LOG" 2>&1
+                            chroot /mnt rm -f /etc/mkinitcpio-live.conf /boot/initrd.live /usr/lib/initcpio/install/pisilive /usr/lib/initcpio/hooks/pisilive >> "$LOG" 2>&1
+                            say 72 "Building the initramfs"
+                            mkswapfile quiet >> "$LOG" 2>&1
+                            chroot /mnt mkinitcpio -P >> "$LOG" 2>&1 || gfail "Failed to build the initramfs."
+                            say 100 "Building the initramfs"
+                        } | dialog --title "Installing Kedi GNU/Linux" --gauge "Please wait..." 8 60 0
+                        if [ -f "$FAILFILE" ]; then
+                            fail "$(cat "$FAILFILE")"
                         fi
-                        dialog --infobox "Removing live parts. If this gives an error, that means the component didnt exist in the first place. Thats fine." 0 0
-                        chroot /mnt rm -f /etc/conf.d/agetty.tty1
-                        chroot /mnt userdel -r kedi
-                        chroot /mnt rm -f /etc/mkinitcpio-live.conf /boot/initrd.live /usr/lib/initcpio/install/pisilive /usr/lib/initcpio/hooks/pisilive
-                        dialog --infobox "Done." 0 0
-                        dialog --infobox "Making initramfs. Please wait, as this may take a minute." 0 0
-                        mkswapfile
-                        chroot /mnt mkinitcpio -P || fail "Failed to build the initramfs."
                         while true; do
                             host=$(dialog --stdout --inputbox "What should this device be called? Enter the hostname:" 0 0) || exit 1
                             case "$host" in
@@ -1173,39 +1250,44 @@ if [ "$lang" = "tr" ]; then
                         mkfs.ext4 -L kedi /dev/"$drv$pp"2 || fail "root dosya sistemi oluşturulamadı."
                         mount /dev/"$drv$pp"2 /mnt || fail "root dosya sistemi bağlanamadı."
                         sleep 1
-                        dialog --infobox "Kedi GNU/Linux canlı sistemi seçilen depolama aygıtına kopyalanıyor. Bu işlem bir dakika sürebilir." 0 0
-                        cp -ax /run/pisilive/sfs/. /mnt/ || fail "Canlı sistem kopyalanamadı."
-                        dialog --infobox "Boot dizini oluşturuluyor" 0 0
-                        if mkdir -p /mnt/boot/efi; then
-                        dialog --infobox "Boot dizini oluşturuldu." 0 0
-                        fi
-                        dialog --infobox "Boot dosya sistemi bağlanıyor" 0 0
-                        if mount /dev/"$drv$pp"1 /mnt/boot/efi; then
-                            dialog --infobox "Tamamlandı" 0 0
-                        else
-                            fail "EFI bölümü bağlanamadı."
-                        fi
-                        dialog --infobox "Kurulan sisteme chroot yapılmaya çalışılıyor." 0 0
-                        sleep 1
-                        mounted=y
-                        for d in dev proc sys run; do
-                            mount --rbind /$d /mnt/$d || mounted=n
-                        done
-                        if [ "$mounted" = y ]; then
+                        rm -f "$FAILFILE"
+                        {
+                            say 0 "Sistem kopyalanıyor"
+                            total=$(df -k /run/pisilive/sfs | awk 'NR==2 {print $3}')
+                            base=$(df -k /mnt | awk 'NR==2 {print $3}')
+                            [ "$total" -gt 0 ] 2>/dev/null || total=1
+                            cp -ax /run/pisilive/sfs/. /mnt/ >> "$LOG" 2>&1 &
+                            cpid=$!
+                            while kill -0 "$cpid" 2>/dev/null; do
+                                now=$(df -k /mnt | awk 'NR==2 {print $3}')
+                                pct=$(( 70 * (now - base) / total ))
+                                [ "$pct" -gt 69 ] && pct=69
+                                [ "$pct" -lt 0 ] && pct=0
+                                say "$pct" "Sistem kopyalanıyor"
+                                sleep 1
+                            done
+                            wait "$cpid" || gfail "Canlı sistem kopyalanamadı."
+                            say 70 "Kurulan sistem hazırlanıyor"
+                            mkdir -p /mnt/boot/efi >> "$LOG" 2>&1
+                            mount /dev/"$drv$pp"1 /mnt/boot/efi >> "$LOG" 2>&1 || gfail "EFI bölümü bağlanamadı."
+                            mounted=y
+                            for d in dev proc sys run; do
+                                mount --rbind /$d /mnt/$d >> "$LOG" 2>&1 || mounted=n
+                            done
+                            [ "$mounted" = y ] || gfail "Bir hata oluştu. Çıkılıyor"
                             echo "UUID=$(blkid -s UUID -o value /dev/"$drv$pp"2)  /          ext4  defaults    0 1" >> /mnt/etc/fstab
                             echo "UUID=$(blkid -s UUID -o value /dev/"$drv$pp"1)  /boot/efi  vfat  umask=0077  0 2" >> /mnt/etc/fstab
-                        else
-                            dialog --msgbox "Bir hata oluştu. Çıkılıyor" 0 0
-                            exit 1
+                            chroot /mnt rm -f /etc/conf.d/agetty.tty1 >> "$LOG" 2>&1
+                            chroot /mnt userdel -r kedi >> "$LOG" 2>&1
+                            chroot /mnt rm -f /etc/mkinitcpio-live.conf /boot/initrd.live /usr/lib/initcpio/install/pisilive /usr/lib/initcpio/hooks/pisilive >> "$LOG" 2>&1
+                            say 72 "initramfs oluşturuluyor"
+                            mkswapfile quiet >> "$LOG" 2>&1
+                            chroot /mnt mkinitcpio -P >> "$LOG" 2>&1 || gfail "initramfs oluşturulamadı."
+                            say 100 "initramfs oluşturuluyor"
+                        } | dialog --title "Kedi GNU/Linux kuruluyor" --gauge "Lütfen bekleyin..." 8 60 0
+                        if [ -f "$FAILFILE" ]; then
+                            fail "$(cat "$FAILFILE")"
                         fi
-                        dialog --infobox "Canlı sistem bileşenleri kaldırılıyor. Hata verirse, o bileşen zaten mevcut değildi demektir. Sorun değil." 0 0
-                        chroot /mnt rm -f /etc/conf.d/agetty.tty1
-                        chroot /mnt userdel -r kedi
-                        chroot /mnt rm -f /etc/mkinitcpio-live.conf /boot/initrd.live /usr/lib/initcpio/install/pisilive /usr/lib/initcpio/hooks/pisilive
-                        dialog --infobox "Tamamlandı." 0 0
-                        dialog --infobox "initramfs oluşturuluyor. Lütfen bekleyin, bu işlem bir dakika sürebilir." 0 0
-                        mkswapfile
-                        chroot /mnt mkinitcpio -P || fail "initramfs oluşturulamadı."
                         while true; do
                             host=$(dialog --stdout --inputbox "Bu cihazın adı ne olsun? Ana bilgisayar adını (hostname) girin:" 0 0) || exit 1
                             case "$host" in
@@ -1336,28 +1418,41 @@ if [ "$lang" = "tr" ]; then
                         mkfs.ext4 -L kedi /dev/"$root" || fail "root dosya sistemi oluşturulamadı."
                         mount /dev/"$root" /mnt || fail "root dosya sistemi bağlanamadı."
                         sleep 1
-                        dialog --infobox "Kedi GNU/Linux canlı sistemi seçilen depolama aygıtına kopyalanıyor. Bu işlem bir dakika sürebilir." 0 0
-                        cp -ax /run/pisilive/sfs/. /mnt/ || fail "Canlı sistem kopyalanamadı."
-                        dialog --infobox "Kurulan sisteme chroot yapılmaya çalışılıyor." 0 0
-                        sleep 1
-                        mounted=y
-                        for d in dev proc sys run; do
-                            mount --rbind /$d /mnt/$d || mounted=n
-                        done
-                        if [ "$mounted" = y ]; then
+                        rm -f "$FAILFILE"
+                        {
+                            say 0 "Sistem kopyalanıyor"
+                            total=$(df -k /run/pisilive/sfs | awk 'NR==2 {print $3}')
+                            base=$(df -k /mnt | awk 'NR==2 {print $3}')
+                            [ "$total" -gt 0 ] 2>/dev/null || total=1
+                            cp -ax /run/pisilive/sfs/. /mnt/ >> "$LOG" 2>&1 &
+                            cpid=$!
+                            while kill -0 "$cpid" 2>/dev/null; do
+                                now=$(df -k /mnt | awk 'NR==2 {print $3}')
+                                pct=$(( 70 * (now - base) / total ))
+                                [ "$pct" -gt 69 ] && pct=69
+                                [ "$pct" -lt 0 ] && pct=0
+                                say "$pct" "Sistem kopyalanıyor"
+                                sleep 1
+                            done
+                            wait "$cpid" || gfail "Canlı sistem kopyalanamadı."
+                            say 70 "Kurulan sistem hazırlanıyor"
+                            mounted=y
+                            for d in dev proc sys run; do
+                                mount --rbind /$d /mnt/$d >> "$LOG" 2>&1 || mounted=n
+                            done
+                            [ "$mounted" = y ] || gfail "Bir hata oluştu. Çıkılıyor"
                             echo "UUID=$(blkid -s UUID -o value /dev/"$root")  /          ext4  defaults    0 1" >> /mnt/etc/fstab
-                        else
-                            dialog --msgbox "Bir hata oluştu. Çıkılıyor" 0 0
-                            exit 1
+                            chroot /mnt rm -f /etc/conf.d/agetty.tty1 >> "$LOG" 2>&1
+                            chroot /mnt userdel -r kedi >> "$LOG" 2>&1
+                            chroot /mnt rm -f /etc/mkinitcpio-live.conf /boot/initrd.live /usr/lib/initcpio/install/pisilive /usr/lib/initcpio/hooks/pisilive >> "$LOG" 2>&1
+                            say 72 "initramfs oluşturuluyor"
+                            mkswapfile quiet >> "$LOG" 2>&1
+                            chroot /mnt mkinitcpio -P >> "$LOG" 2>&1 || gfail "initramfs oluşturulamadı."
+                            say 100 "initramfs oluşturuluyor"
+                        } | dialog --title "Kedi GNU/Linux kuruluyor" --gauge "Lütfen bekleyin..." 8 60 0
+                        if [ -f "$FAILFILE" ]; then
+                            fail "$(cat "$FAILFILE")"
                         fi
-                        dialog --infobox "Canlı sistem bileşenleri kaldırılıyor. Hata verirse, o bileşen zaten mevcut değildi demektir. Sorun değil." 0 0
-                        chroot /mnt rm -f /etc/conf.d/agetty.tty1
-                        chroot /mnt userdel -r kedi
-                        chroot /mnt rm -f /etc/mkinitcpio-live.conf /boot/initrd.live /usr/lib/initcpio/install/pisilive /usr/lib/initcpio/hooks/pisilive
-                        dialog --infobox "Tamamlandı." 0 0
-                        dialog --infobox "initramfs oluşturuluyor. Lütfen bekleyin, bu işlem bir dakika sürebilir." 0 0
-                        mkswapfile
-                        chroot /mnt mkinitcpio -P || fail "initramfs oluşturulamadı."
                         while true; do
                             host=$(dialog --stdout --inputbox "Bu cihazın adı ne olsun? Ana bilgisayar adını (hostname) girin:" 0 0) || exit 1
                             case "$host" in
@@ -1521,39 +1616,44 @@ if [ "$lang" = "tr" ]; then
                             mkfs.ext4 -L kedi /dev/"$root" || fail "root dosya sistemi oluşturulamadı."
                             mount /dev/"$root" /mnt || fail "root dosya sistemi bağlanamadı."
                             sleep 1
-                            dialog --infobox "Kedi GNU/Linux canlı sistemi seçilen depolama aygıtına kopyalanıyor. Bu işlem bir dakika sürebilir." 0 0
-                            cp -ax /run/pisilive/sfs/. /mnt/ || fail "Canlı sistem kopyalanamadı."
-                            dialog --infobox "Boot dizini oluşturuluyor" 0 0
-                            if mkdir -p /mnt/boot/efi; then
-                            dialog --infobox "Boot dizini oluşturuldu." 0 0
-                            fi
-                            dialog --infobox "Boot dosya sistemi bağlanıyor" 0 0
-                            if mount /dev/"$efi" /mnt/boot/efi; then
-                                dialog --infobox "Tamamlandı" 0 0
-                            else
-                                fail "EFI bölümü bağlanamadı."
-                            fi
-                            dialog --infobox "Kurulan sisteme chroot yapılmaya çalışılıyor." 0 0
-                            sleep 1
-                            mounted=y
-                            for d in dev proc sys run; do
-                                mount --rbind /$d /mnt/$d || mounted=n
-                            done
-                            if [ "$mounted" = y ]; then
+                            rm -f "$FAILFILE"
+                            {
+                                say 0 "Sistem kopyalanıyor"
+                                total=$(df -k /run/pisilive/sfs | awk 'NR==2 {print $3}')
+                                base=$(df -k /mnt | awk 'NR==2 {print $3}')
+                                [ "$total" -gt 0 ] 2>/dev/null || total=1
+                                cp -ax /run/pisilive/sfs/. /mnt/ >> "$LOG" 2>&1 &
+                                cpid=$!
+                                while kill -0 "$cpid" 2>/dev/null; do
+                                    now=$(df -k /mnt | awk 'NR==2 {print $3}')
+                                    pct=$(( 70 * (now - base) / total ))
+                                    [ "$pct" -gt 69 ] && pct=69
+                                    [ "$pct" -lt 0 ] && pct=0
+                                    say "$pct" "Sistem kopyalanıyor"
+                                    sleep 1
+                                done
+                                wait "$cpid" || gfail "Canlı sistem kopyalanamadı."
+                                say 70 "Kurulan sistem hazırlanıyor"
+                                mkdir -p /mnt/boot/efi >> "$LOG" 2>&1
+                                mount /dev/"$efi" /mnt/boot/efi >> "$LOG" 2>&1 || gfail "EFI bölümü bağlanamadı."
+                                mounted=y
+                                for d in dev proc sys run; do
+                                    mount --rbind /$d /mnt/$d >> "$LOG" 2>&1 || mounted=n
+                                done
+                                [ "$mounted" = y ] || gfail "Bir hata oluştu. Çıkılıyor"
                                 echo "UUID=$(blkid -s UUID -o value /dev/"$root")  /          ext4  defaults    0 1" >> /mnt/etc/fstab
                                 echo "UUID=$(blkid -s UUID -o value /dev/"$efi")  /boot/efi  vfat  umask=0077  0 2" >> /mnt/etc/fstab
-                            else
-                                dialog --msgbox "Bir hata oluştu. Çıkılıyor" 0 0
-                                exit 1
+                                chroot /mnt rm -f /etc/conf.d/agetty.tty1 >> "$LOG" 2>&1
+                                chroot /mnt userdel -r kedi >> "$LOG" 2>&1
+                                chroot /mnt rm -f /etc/mkinitcpio-live.conf /boot/initrd.live /usr/lib/initcpio/install/pisilive /usr/lib/initcpio/hooks/pisilive >> "$LOG" 2>&1
+                                say 72 "initramfs oluşturuluyor"
+                                mkswapfile quiet >> "$LOG" 2>&1
+                                chroot /mnt mkinitcpio -P >> "$LOG" 2>&1 || gfail "initramfs oluşturulamadı."
+                                say 100 "initramfs oluşturuluyor"
+                            } | dialog --title "Kedi GNU/Linux kuruluyor" --gauge "Lütfen bekleyin..." 8 60 0
+                            if [ -f "$FAILFILE" ]; then
+                                fail "$(cat "$FAILFILE")"
                             fi
-                            dialog --infobox "Canlı sistem bileşenleri kaldırılıyor. Hata verirse, o bileşen zaten mevcut değildi demektir. Sorun değil." 0 0
-                            chroot /mnt rm -f /etc/conf.d/agetty.tty1
-                            chroot /mnt userdel -r kedi
-                            chroot /mnt rm -f /etc/mkinitcpio-live.conf /boot/initrd.live /usr/lib/initcpio/install/pisilive /usr/lib/initcpio/hooks/pisilive
-                            dialog --infobox "Tamamlandı." 0 0
-                            dialog --infobox "initramfs oluşturuluyor. Lütfen bekleyin, bu işlem bir dakika sürebilir." 0 0
-                            mkswapfile
-                            chroot /mnt mkinitcpio -P || fail "initramfs oluşturulamadı."
                             while true; do
                                 host=$(dialog --stdout --inputbox "Bu cihazın adı ne olsun? Ana bilgisayar adını (hostname) girin:" 0 0) || exit 1
                                 case "$host" in
@@ -1727,28 +1827,41 @@ if [ "$lang" = "tr" ]; then
                         mkfs.ext4 -L kedi /dev/"$drv$pp"1 || fail "root dosya sistemi oluşturulamadı."
                         mount /dev/"$drv$pp"1 /mnt || fail "root dosya sistemi bağlanamadı."
                         sleep 1
-                        dialog --infobox "Kedi GNU/Linux canlı sistemi seçilen depolama aygıtına kopyalanıyor. Bu işlem bir dakika sürebilir." 0 0
-                        cp -ax /run/pisilive/sfs/. /mnt/ || fail "Canlı sistem kopyalanamadı."
-                        dialog --infobox "Kurulan sisteme chroot yapılmaya çalışılıyor." 0 0
-                        sleep 1
-                        mounted=y
-                        for d in dev proc sys run; do
-                            mount --rbind /$d /mnt/$d || mounted=n
-                        done
-                        if [ "$mounted" = y ]; then
+                        rm -f "$FAILFILE"
+                        {
+                            say 0 "Sistem kopyalanıyor"
+                            total=$(df -k /run/pisilive/sfs | awk 'NR==2 {print $3}')
+                            base=$(df -k /mnt | awk 'NR==2 {print $3}')
+                            [ "$total" -gt 0 ] 2>/dev/null || total=1
+                            cp -ax /run/pisilive/sfs/. /mnt/ >> "$LOG" 2>&1 &
+                            cpid=$!
+                            while kill -0 "$cpid" 2>/dev/null; do
+                                now=$(df -k /mnt | awk 'NR==2 {print $3}')
+                                pct=$(( 70 * (now - base) / total ))
+                                [ "$pct" -gt 69 ] && pct=69
+                                [ "$pct" -lt 0 ] && pct=0
+                                say "$pct" "Sistem kopyalanıyor"
+                                sleep 1
+                            done
+                            wait "$cpid" || gfail "Canlı sistem kopyalanamadı."
+                            say 70 "Kurulan sistem hazırlanıyor"
+                            mounted=y
+                            for d in dev proc sys run; do
+                                mount --rbind /$d /mnt/$d >> "$LOG" 2>&1 || mounted=n
+                            done
+                            [ "$mounted" = y ] || gfail "Bir hata oluştu. Çıkılıyor"
                             echo "UUID=$(blkid -s UUID -o value /dev/"$drv$pp"1)  /          ext4  defaults    0 1" >> /mnt/etc/fstab
-                        else
-                            dialog --msgbox "Bir hata oluştu. Çıkılıyor" 0 0
-                            exit 1
+                            chroot /mnt rm -f /etc/conf.d/agetty.tty1 >> "$LOG" 2>&1
+                            chroot /mnt userdel -r kedi >> "$LOG" 2>&1
+                            chroot /mnt rm -f /etc/mkinitcpio-live.conf /boot/initrd.live /usr/lib/initcpio/install/pisilive /usr/lib/initcpio/hooks/pisilive >> "$LOG" 2>&1
+                            say 72 "initramfs oluşturuluyor"
+                            mkswapfile quiet >> "$LOG" 2>&1
+                            chroot /mnt mkinitcpio -P >> "$LOG" 2>&1 || gfail "initramfs oluşturulamadı."
+                            say 100 "initramfs oluşturuluyor"
+                        } | dialog --title "Kedi GNU/Linux kuruluyor" --gauge "Lütfen bekleyin..." 8 60 0
+                        if [ -f "$FAILFILE" ]; then
+                            fail "$(cat "$FAILFILE")"
                         fi
-                        dialog --infobox "Canlı sistem bileşenleri kaldırılıyor. Hata verirse, o bileşen zaten mevcut değildi demektir. Sorun değil." 0 0
-                        chroot /mnt rm -f /etc/conf.d/agetty.tty1
-                        chroot /mnt userdel -r kedi
-                        chroot /mnt rm -f /etc/mkinitcpio-live.conf /boot/initrd.live /usr/lib/initcpio/install/pisilive /usr/lib/initcpio/hooks/pisilive
-                        dialog --infobox "Tamamlandı." 0 0
-                        dialog --infobox "initramfs oluşturuluyor. Lütfen bekleyin, bu işlem bir dakika sürebilir." 0 0
-                        mkswapfile
-                        chroot /mnt mkinitcpio -P || fail "initramfs oluşturulamadı."
                         while true; do
                             host=$(dialog --stdout --inputbox "Bu cihazın adı ne olsun? Ana bilgisayar adını (hostname) girin:" 0 0) || exit 1
                             case "$host" in
@@ -1878,28 +1991,41 @@ if [ "$lang" = "tr" ]; then
                         mkfs.ext4 -L kedi /dev/"$root" || fail "root dosya sistemi oluşturulamadı."
                         mount /dev/"$root" /mnt || fail "root dosya sistemi bağlanamadı."
                         sleep 1
-                        dialog --infobox "Kedi GNU/Linux canlı sistemi seçilen depolama aygıtına kopyalanıyor. Bu işlem bir dakika sürebilir." 0 0
-                        cp -ax /run/pisilive/sfs/. /mnt/ || fail "Canlı sistem kopyalanamadı."
-                        dialog --infobox "Kurulan sisteme chroot yapılmaya çalışılıyor." 0 0
-                        sleep 1
-                        mounted=y
-                        for d in dev proc sys run; do
-                            mount --rbind /$d /mnt/$d || mounted=n
-                        done
-                        if [ "$mounted" = y ]; then
+                        rm -f "$FAILFILE"
+                        {
+                            say 0 "Sistem kopyalanıyor"
+                            total=$(df -k /run/pisilive/sfs | awk 'NR==2 {print $3}')
+                            base=$(df -k /mnt | awk 'NR==2 {print $3}')
+                            [ "$total" -gt 0 ] 2>/dev/null || total=1
+                            cp -ax /run/pisilive/sfs/. /mnt/ >> "$LOG" 2>&1 &
+                            cpid=$!
+                            while kill -0 "$cpid" 2>/dev/null; do
+                                now=$(df -k /mnt | awk 'NR==2 {print $3}')
+                                pct=$(( 70 * (now - base) / total ))
+                                [ "$pct" -gt 69 ] && pct=69
+                                [ "$pct" -lt 0 ] && pct=0
+                                say "$pct" "Sistem kopyalanıyor"
+                                sleep 1
+                            done
+                            wait "$cpid" || gfail "Canlı sistem kopyalanamadı."
+                            say 70 "Kurulan sistem hazırlanıyor"
+                            mounted=y
+                            for d in dev proc sys run; do
+                                mount --rbind /$d /mnt/$d >> "$LOG" 2>&1 || mounted=n
+                            done
+                            [ "$mounted" = y ] || gfail "Bir hata oluştu. Çıkılıyor"
                             echo "UUID=$(blkid -s UUID -o value /dev/"$root")  /          ext4  defaults    0 1" >> /mnt/etc/fstab
-                        else
-                            dialog --msgbox "Bir hata oluştu. Çıkılıyor" 0 0
-                            exit 1
+                            chroot /mnt rm -f /etc/conf.d/agetty.tty1 >> "$LOG" 2>&1
+                            chroot /mnt userdel -r kedi >> "$LOG" 2>&1
+                            chroot /mnt rm -f /etc/mkinitcpio-live.conf /boot/initrd.live /usr/lib/initcpio/install/pisilive /usr/lib/initcpio/hooks/pisilive >> "$LOG" 2>&1
+                            say 72 "initramfs oluşturuluyor"
+                            mkswapfile quiet >> "$LOG" 2>&1
+                            chroot /mnt mkinitcpio -P >> "$LOG" 2>&1 || gfail "initramfs oluşturulamadı."
+                            say 100 "initramfs oluşturuluyor"
+                        } | dialog --title "Kedi GNU/Linux kuruluyor" --gauge "Lütfen bekleyin..." 8 60 0
+                        if [ -f "$FAILFILE" ]; then
+                            fail "$(cat "$FAILFILE")"
                         fi
-                        dialog --infobox "Canlı sistem bileşenleri kaldırılıyor. Hata verirse, o bileşen zaten mevcut değildi demektir. Sorun değil." 0 0
-                        chroot /mnt rm -f /etc/conf.d/agetty.tty1
-                        chroot /mnt userdel -r kedi
-                        chroot /mnt rm -f /etc/mkinitcpio-live.conf /boot/initrd.live /usr/lib/initcpio/install/pisilive /usr/lib/initcpio/hooks/pisilive
-                        dialog --infobox "Tamamlandı." 0 0
-                        dialog --infobox "initramfs oluşturuluyor. Lütfen bekleyin, bu işlem bir dakika sürebilir." 0 0
-                        mkswapfile
-                        chroot /mnt mkinitcpio -P || fail "initramfs oluşturulamadı."
                         while true; do
                             host=$(dialog --stdout --inputbox "Bu cihazın adı ne olsun? Ana bilgisayar adını (hostname) girin:" 0 0) || exit 1
                             case "$host" in
@@ -2032,29 +2158,41 @@ if [ "$lang" = "tr" ]; then
                         mkfs.ext4 -L kedi /dev/"$root" || fail "root dosya sistemi oluşturulamadı."
                         mount /dev/"$root" /mnt || fail "root dosya sistemi bağlanamadı."
                         sleep 1
-                        dialog --infobox "Kedi GNU/Linux canlı sistemi seçilen depolama aygıtına kopyalanıyor. Bu işlem bir dakika sürebilir." 0 0
-                        cp -ax /run/pisilive/sfs/. /mnt/ || fail "Canlı sistem kopyalanamadı."
-                        dialog --infobox "Kurulan sisteme chroot yapılmaya çalışılıyor." 0 0
-                        sleep 1
-                        mounted=y
-                        for d in dev proc sys run; do
-                            mount --rbind /$d /mnt/$d || mounted=n
-                        done
-                        if [ "$mounted" = y ]; then
+                        rm -f "$FAILFILE"
+                        {
+                            say 0 "Sistem kopyalanıyor"
+                            total=$(df -k /run/pisilive/sfs | awk 'NR==2 {print $3}')
+                            base=$(df -k /mnt | awk 'NR==2 {print $3}')
+                            [ "$total" -gt 0 ] 2>/dev/null || total=1
+                            cp -ax /run/pisilive/sfs/. /mnt/ >> "$LOG" 2>&1 &
+                            cpid=$!
+                            while kill -0 "$cpid" 2>/dev/null; do
+                                now=$(df -k /mnt | awk 'NR==2 {print $3}')
+                                pct=$(( 70 * (now - base) / total ))
+                                [ "$pct" -gt 69 ] && pct=69
+                                [ "$pct" -lt 0 ] && pct=0
+                                say "$pct" "Sistem kopyalanıyor"
+                                sleep 1
+                            done
+                            wait "$cpid" || gfail "Canlı sistem kopyalanamadı."
+                            say 70 "Kurulan sistem hazırlanıyor"
+                            mounted=y
+                            for d in dev proc sys run; do
+                                mount --rbind /$d /mnt/$d >> "$LOG" 2>&1 || mounted=n
+                            done
+                            [ "$mounted" = y ] || gfail "Bir hata oluştu. Çıkılıyor"
                             echo "UUID=$(blkid -s UUID -o value /dev/$root)  /  ext4  defaults  0 1" >> /mnt/etc/fstab
-                        else
-                            dialog --msgbox "Bir hata oluştu. Çıkılıyor" 0 0
-                            sleep 1
-                            exit 1
+                            chroot /mnt rm -f /etc/conf.d/agetty.tty1 >> "$LOG" 2>&1
+                            chroot /mnt userdel -r kedi >> "$LOG" 2>&1
+                            chroot /mnt rm -f /etc/mkinitcpio-live.conf /boot/initrd.live /usr/lib/initcpio/install/pisilive /usr/lib/initcpio/hooks/pisilive >> "$LOG" 2>&1
+                            say 72 "initramfs oluşturuluyor"
+                            mkswapfile quiet >> "$LOG" 2>&1
+                            chroot /mnt mkinitcpio -P >> "$LOG" 2>&1 || gfail "initramfs oluşturulamadı."
+                            say 100 "initramfs oluşturuluyor"
+                        } | dialog --title "Kedi GNU/Linux kuruluyor" --gauge "Lütfen bekleyin..." 8 60 0
+                        if [ -f "$FAILFILE" ]; then
+                            fail "$(cat "$FAILFILE")"
                         fi
-                        dialog --infobox "Canlı sistem bileşenleri kaldırılıyor. Hata verirse, o bileşen zaten mevcut değildi demektir. Sorun değil." 0 0
-                        chroot /mnt rm -f /etc/conf.d/agetty.tty1
-                        chroot /mnt userdel -r kedi
-                        chroot /mnt rm -f /etc/mkinitcpio-live.conf /boot/initrd.live /usr/lib/initcpio/install/pisilive /usr/lib/initcpio/hooks/pisilive
-                        dialog --infobox "Tamamlandı." 0 0
-                        dialog --infobox "initramfs oluşturuluyor. Lütfen bekleyin, bu işlem bir dakika sürebilir." 0 0
-                        mkswapfile
-                        chroot /mnt mkinitcpio -P || fail "initramfs oluşturulamadı."
                         while true; do
                             host=$(dialog --stdout --inputbox "Bu cihazın adı ne olsun? Ana bilgisayar adını (hostname) girin:" 0 0) || exit 1
                             case "$host" in
