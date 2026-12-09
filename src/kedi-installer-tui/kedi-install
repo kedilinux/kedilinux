@@ -17,7 +17,12 @@ else
     uefi=n
 fi
 
-# Pisi package manager is killed by OOM Killer on 512mb devices if there is no swapfile on updates and new package installations
+fail() {
+    dialog --msgbox "$1" 0 0
+    exit 1
+}
+
+# Pisi package manager is killed by OOM Killer on machines with less than about 1.2 GB of RAM if there is no swapfile on updates and new package installations
 mkswapfile() {
     if [ "$(awk '/^MemTotal:/ {print $2}' /proc/meminfo)" -lt 1200000 ]; then
         if [ "$lang" = "tr" ]; then
@@ -138,12 +143,12 @@ if [ "$lang" = "en" ]; then
             if [ "$parted" = "y" ]; then
                 udevadm settle
                     if [ "$(lsblk -dno TYPE /dev/"$drv" 2>/dev/null)" = disk ]; then
-                        mkfs.vfat -F 32 /dev/"$drv$pp"1
-                        mkfs.ext4 -L kedi /dev/"$drv$pp"2
-                        mount /dev/"$drv$pp"2 /mnt
+                        mkfs.vfat -F 32 /dev/"$drv$pp"1 || fail "Failed to create the EFI filesystem."
+                        mkfs.ext4 -L kedi /dev/"$drv$pp"2 || fail "Failed to create the root filesystem."
+                        mount /dev/"$drv$pp"2 /mnt || fail "Failed to mount the root filesystem."
                         sleep 1
                         dialog --infobox "Copying the Kedi GNU/Linux live system to selected storage device. This may take a minute." 0 0
-                        cp -ax /run/pisilive/sfs/. /mnt/
+                        cp -ax /run/pisilive/sfs/. /mnt/ || fail "Failed to copy the live system."
                         dialog --infobox "Creating boot directory" 0 0
                         if mkdir -p /mnt/boot/efi; then
                         dialog --infobox "Created boot directory." 0 0
@@ -151,10 +156,16 @@ if [ "$lang" = "en" ]; then
                         dialog --infobox "Mounting boot filesystem" 0 0
                         if mount /dev/"$drv$pp"1 /mnt/boot/efi; then
                             dialog --infobox "Done" 0 0
+                        else
+                            fail "Failed to mount the EFI partition."
                         fi
                         dialog --infobox "Attempting to chroot into installed system." 0 0
                         sleep 1
-                        if for d in dev proc sys run; do mount --rbind /$d /mnt/$d; done; then
+                        mounted=y
+                        for d in dev proc sys run; do
+                            mount --rbind /$d /mnt/$d || mounted=n
+                        done
+                        if [ "$mounted" = y ]; then
                             echo "UUID=$(blkid -s UUID -o value /dev/"$drv$pp"2)  /          ext4  defaults    0 1" >> /mnt/etc/fstab
                             echo "UUID=$(blkid -s UUID -o value /dev/"$drv$pp"1)  /boot/efi  vfat  umask=0077  0 2" >> /mnt/etc/fstab
                         else
@@ -168,7 +179,7 @@ if [ "$lang" = "en" ]; then
                         dialog --infobox "Done." 0 0
                         dialog --infobox "Making initramfs. Please wait, as this may take a minute." 0 0
                         mkswapfile
-                        chroot /mnt mkinitcpio -P
+                        chroot /mnt mkinitcpio -P || fail "Failed to build the initramfs."
                         while true; do
                             host=$(dialog --stdout --inputbox "What should this device be called? Enter the hostname:" 0 0) || exit 1
                             case "$host" in
@@ -206,7 +217,7 @@ if [ "$lang" = "en" ]; then
                             fi
                             dialog --msgbox "The passwords do not match. Try again" 0 0
                         done
-                        printf 'root:%s\n' "$rp" | chroot /mnt chpasswd
+                        printf 'root:%s\n' "$rp" | chroot /mnt chpasswd || fail "Failed to set the root password."
                         while true; do
                             user=$(dialog --stdout --inputbox "Create a user. What should this user be called?:" 0 0) || exit 1
                             case "$user" in
@@ -231,7 +242,7 @@ if [ "$lang" = "en" ]; then
                             fi
                             dialog --msgbox "The passwords do not match. Try again" 0 0
                         done
-                        printf '%s:%s\n' "$user" "$up" | chroot /mnt chpasswd
+                        printf '%s:%s\n' "$user" "$up" | chroot /mnt chpasswd || fail "Failed to set the user password."
                         dialog --infobox "Setting keymap" 0 0
                         sed -i "s/^keymap=.*/keymap=\"$lk\"/" /mnt/etc/conf.d/keymaps
                     else
@@ -240,11 +251,11 @@ if [ "$lang" = "en" ]; then
                         exit 1
                     fi
                     dialog --infobox "Installing bootloader onto system if selected. Please wait, as this may take a minute." 0 0
-                    chroot /mnt grub2-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=Kedi
-                    chroot /mnt grub2-install --target=x86_64-efi --efi-directory=/boot/efi --removable
-                    chroot /mnt grub2-mkconfig -o /boot/grub2/grub.cfg
+                    chroot /mnt grub2-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=Kedi || fail "Failed to install the bootloader."
+                    chroot /mnt grub2-install --target=x86_64-efi --efi-directory=/boot/efi --removable || fail "Failed to install the bootloader."
+                    chroot /mnt grub2-mkconfig -o /boot/grub2/grub.cfg || fail "Failed to configure the bootloader."
                     if [ -f /mnt/etc/init.d/lightdm ]; then
-                        chroot /mnt rc-update add lightdm default
+                        chroot /mnt rc-update add lightdm default || fail "Failed to enable the login manager."
                     fi
                     swapoff /mnt/swapfile 2>/dev/null
                     umount -R /mnt
@@ -282,15 +293,26 @@ if [ "$lang" = "en" ]; then
                     exit 1
                 fi
                 root=$(dialog --stdout --menu "Select the partition you made for the root volume:" 0 0 5 "$@") || exit 1
+                if [ "$(lsblk -dno PARTTYPE /dev/"$root" 2>/dev/null)" = "c12a7328-f81f-11d2-ba4b-00a0c93ec93b" ]; then
+                    fail "The EFI System partition cannot be used as the root partition. Run the installer again and choose another partition."
+                fi
+                if grep -q "^/dev/$root " /proc/mounts; then
+                    fail "That partition is mounted right now and cannot be formatted. Run the installer again and choose another partition."
+                fi
+                dialog --defaultno --yesno "Root partition: /dev/$root\nFilesystem: ext4\n\nThis partition will be formatted and ALL data on it will be erased. Continue?" 0 0 || exit 1
                     if [ "$(lsblk -dno TYPE /dev/"$root" 2>/dev/null)" = part ]; then
-                        mkfs.ext4 -L kedi /dev/"$root"
-                        mount /dev/"$root" /mnt
+                        mkfs.ext4 -L kedi /dev/"$root" || fail "Failed to create the root filesystem."
+                        mount /dev/"$root" /mnt || fail "Failed to mount the root filesystem."
                         sleep 1
                         dialog --infobox "Copying the Kedi GNU/Linux live system to selected storage device. This may take a minute." 0 0
-                        cp -ax /run/pisilive/sfs/. /mnt/
+                        cp -ax /run/pisilive/sfs/. /mnt/ || fail "Failed to copy the live system."
                         dialog --infobox "Attempting to chroot into installed system." 0 0
                         sleep 1
-                        if for d in dev proc sys run; do mount --rbind /$d /mnt/$d; done; then
+                        mounted=y
+                        for d in dev proc sys run; do
+                            mount --rbind /$d /mnt/$d || mounted=n
+                        done
+                        if [ "$mounted" = y ]; then
                             echo "UUID=$(blkid -s UUID -o value /dev/"$root")  /          ext4  defaults    0 1" >> /mnt/etc/fstab
                         else
                             dialog --msgbox "An error occurred. Exiting" 0 0
@@ -303,7 +325,7 @@ if [ "$lang" = "en" ]; then
                         dialog --infobox "Done." 0 0
                         dialog --infobox "Making initramfs. Please wait, as this may take a minute." 0 0
                         mkswapfile
-                        chroot /mnt mkinitcpio -P
+                        chroot /mnt mkinitcpio -P || fail "Failed to build the initramfs."
                         while true; do
                             host=$(dialog --stdout --inputbox "What should this device be called? Enter the hostname:" 0 0) || exit 1
                             case "$host" in
@@ -341,7 +363,7 @@ if [ "$lang" = "en" ]; then
                             fi
                             dialog --msgbox "The passwords do not match. Try again" 0 0
                         done
-                        printf 'root:%s\n' "$rp" | chroot /mnt chpasswd
+                        printf 'root:%s\n' "$rp" | chroot /mnt chpasswd || fail "Failed to set the root password."
                         while true; do
                             user=$(dialog --stdout --inputbox "Create a user. What should this user be called?:" 0 0) || exit 1
                             case "$user" in
@@ -366,7 +388,7 @@ if [ "$lang" = "en" ]; then
                             fi
                             dialog --msgbox "The passwords do not match. Try again" 0 0
                         done
-                        printf '%s:%s\n' "$user" "$up" | chroot /mnt chpasswd
+                        printf '%s:%s\n' "$user" "$up" | chroot /mnt chpasswd || fail "Failed to set the user password."
                         dialog --infobox "Setting keymap" 0 0
                         sed -i "s/^keymap=.*/keymap=\"$lk\"/" /mnt/etc/conf.d/keymaps
                     else
@@ -376,7 +398,7 @@ if [ "$lang" = "en" ]; then
                     fi
                     dialog --msgbox "Run os-prober and grub/grub2-mkconfig on your existing Linux system in order to add a Kedi GNU/Linux entry to GRUB." 0 0
                     if [ -f /mnt/etc/init.d/lightdm ]; then
-                        chroot /mnt rc-update add lightdm default
+                        chroot /mnt rc-update add lightdm default || fail "Failed to enable the login manager."
                     fi
                     swapoff /mnt/swapfile 2>/dev/null
                     umount -R /mnt
@@ -419,6 +441,13 @@ if [ "$lang" = "en" ]; then
                     exit 1
                 fi
                 root=$(dialog --stdout --menu "Select the partition you made for the root volume:" 0 0 5 "$@") || exit 1
+                if [ "$(lsblk -dno PARTTYPE /dev/"$root" 2>/dev/null)" = "c12a7328-f81f-11d2-ba4b-00a0c93ec93b" ]; then
+                    fail "The EFI System partition cannot be used as the root partition. Run the installer again and choose another partition."
+                fi
+                if grep -q "^/dev/$root " /proc/mounts; then
+                    fail "That partition is mounted right now and cannot be formatted. Run the installer again and choose another partition."
+                fi
+                dialog --defaultno --yesno "Root partition: /dev/$root\nFilesystem: ext4\n\nThis partition will be formatted and ALL data on it will be erased. Continue?" 0 0 || exit 1
                 efi=
                 live=$(findmnt -no SOURCE /run/pisilive/medium 2>/dev/null)
                 live=${live#/dev/}
@@ -447,15 +476,15 @@ if [ "$lang" = "en" ]; then
                 #If the user made a ESP but didnt format it, this does so.
                 exists=$(lsblk -dno FSTYPE /dev/"$efi")
                 if [ -z "$exists" ]; then
-                    mkfs.vfat -F 32 /dev/"$efi"
+                    mkfs.vfat -F 32 /dev/"$efi" || fail "Failed to create the EFI filesystem."
                 fi
                     if [ "$(lsblk -dno TYPE /dev/"$root" 2>/dev/null)" = part ]; then
                         if [ "$(lsblk -dno TYPE /dev/"$efi" 2>/dev/null)" = part ]; then
-                            mkfs.ext4 -L kedi /dev/"$root"
-                            mount /dev/"$root" /mnt
+                            mkfs.ext4 -L kedi /dev/"$root" || fail "Failed to create the root filesystem."
+                            mount /dev/"$root" /mnt || fail "Failed to mount the root filesystem."
                             sleep 1
                             dialog --infobox "Copying the Kedi GNU/Linux live system to selected storage device. This may take a minute." 0 0
-                            cp -ax /run/pisilive/sfs/. /mnt/
+                            cp -ax /run/pisilive/sfs/. /mnt/ || fail "Failed to copy the live system."
                             dialog --infobox "Creating boot directory" 0 0
                             if mkdir -p /mnt/boot/efi; then
                             dialog --infobox "Created boot directory." 0 0
@@ -463,10 +492,16 @@ if [ "$lang" = "en" ]; then
                             dialog --infobox "Mounting boot filesystem" 0 0
                             if mount /dev/"$efi" /mnt/boot/efi; then
                                 dialog --infobox "Done" 0 0
+                            else
+                                fail "Failed to mount the EFI partition."
                             fi
                             dialog --infobox "Attempting to chroot into installed system." 0 0
                             sleep 1
-                            if for d in dev proc sys run; do mount --rbind /$d /mnt/$d; done; then
+                            mounted=y
+                            for d in dev proc sys run; do
+                                mount --rbind /$d /mnt/$d || mounted=n
+                            done
+                            if [ "$mounted" = y ]; then
                                 echo "UUID=$(blkid -s UUID -o value /dev/"$root")  /          ext4  defaults    0 1" >> /mnt/etc/fstab
                                 echo "UUID=$(blkid -s UUID -o value /dev/"$efi")  /boot/efi  vfat  umask=0077  0 2" >> /mnt/etc/fstab
                             else
@@ -480,7 +515,7 @@ if [ "$lang" = "en" ]; then
                             dialog --infobox "Done." 0 0
                             dialog --infobox "Making initramfs. Please wait, as this may take a minute." 0 0
                             mkswapfile
-                            chroot /mnt mkinitcpio -P
+                            chroot /mnt mkinitcpio -P || fail "Failed to build the initramfs."
                             while true; do
                                 host=$(dialog --stdout --inputbox "What should this device be called? Enter the hostname:" 0 0) || exit 1
                                 case "$host" in
@@ -518,7 +553,7 @@ if [ "$lang" = "en" ]; then
                                 fi
                                 dialog --msgbox "The passwords do not match. Try again" 0 0
                             done
-                            printf 'root:%s\n' "$rp" | chroot /mnt chpasswd
+                            printf 'root:%s\n' "$rp" | chroot /mnt chpasswd || fail "Failed to set the root password."
                             while true; do
                                 user=$(dialog --stdout --inputbox "Create a user. What should this user be called?:" 0 0) || exit 1
                                 case "$user" in
@@ -543,7 +578,7 @@ if [ "$lang" = "en" ]; then
                                 fi
                                 dialog --msgbox "The passwords do not match. Try again" 0 0
                             done
-                            printf '%s:%s\n' "$user" "$up" | chroot /mnt chpasswd
+                            printf '%s:%s\n' "$user" "$up" | chroot /mnt chpasswd || fail "Failed to set the user password."
                             dialog --infobox "Setting keymap" 0 0
                             sed -i "s/^keymap=.*/keymap=\"$lk\"/" /mnt/etc/conf.d/keymaps
                         else
@@ -552,11 +587,11 @@ if [ "$lang" = "en" ]; then
                             exit 1
                         fi
                         dialog --infobox "Installing bootloader onto system if selected. Please wait, as this may take a minute." 0 0
-                        chroot /mnt grub2-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=Kedi
+                        chroot /mnt grub2-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=Kedi || fail "Failed to install the bootloader."
                         echo "GRUB_DISABLE_OS_PROBER=false" >> /mnt/etc/default/grub
-                        chroot /mnt grub2-mkconfig -o /boot/grub2/grub.cfg
+                        chroot /mnt grub2-mkconfig -o /boot/grub2/grub.cfg || fail "Failed to configure the bootloader."
                         if [ -f /mnt/etc/init.d/lightdm ]; then
-                            chroot /mnt rc-update add lightdm default
+                            chroot /mnt rc-update add lightdm default || fail "Failed to enable the login manager."
                         fi
                         swapoff /mnt/swapfile 2>/dev/null
                         umount -R /mnt
@@ -645,14 +680,18 @@ if [ "$lang" = "en" ]; then
                             exit 1
                         fi
                         case "$drv" in *[0-9]) pp=p ;; *) pp= ;; esac
-                        mkfs.ext4 -L kedi /dev/"$drv$pp"1
-                        mount /dev/"$drv$pp"1 /mnt
+                        mkfs.ext4 -L kedi /dev/"$drv$pp"1 || fail "Failed to create the root filesystem."
+                        mount /dev/"$drv$pp"1 /mnt || fail "Failed to mount the root filesystem."
                         sleep 1
                         dialog --infobox "Copying the Kedi GNU/Linux live system to selected storage device. This may take a minute." 0 0
-                        cp -ax /run/pisilive/sfs/. /mnt/
+                        cp -ax /run/pisilive/sfs/. /mnt/ || fail "Failed to copy the live system."
                         dialog --infobox "Attempting to chroot into installed system." 0 0
                         sleep 1
-                        if for d in dev proc sys run; do mount --rbind /$d /mnt/$d; done; then
+                        mounted=y
+                        for d in dev proc sys run; do
+                            mount --rbind /$d /mnt/$d || mounted=n
+                        done
+                        if [ "$mounted" = y ]; then
                             echo "UUID=$(blkid -s UUID -o value /dev/"$drv$pp"1)  /          ext4  defaults    0 1" >> /mnt/etc/fstab
                         else
                             dialog --msgbox "An error occurred. Exiting" 0 0
@@ -665,7 +704,7 @@ if [ "$lang" = "en" ]; then
                         dialog --infobox "Done." 0 0
                         dialog --infobox "Making initramfs. Please wait, as this may take a minute." 0 0
                         mkswapfile
-                        chroot /mnt mkinitcpio -P
+                        chroot /mnt mkinitcpio -P || fail "Failed to build the initramfs."
                         while true; do
                             host=$(dialog --stdout --inputbox "What should this device be called? Enter the hostname:" 0 0) || exit 1
                             case "$host" in
@@ -703,7 +742,7 @@ if [ "$lang" = "en" ]; then
                             fi
                             dialog --msgbox "The passwords do not match. Try again" 0 0
                         done
-                        printf 'root:%s\n' "$rp" | chroot /mnt chpasswd
+                        printf 'root:%s\n' "$rp" | chroot /mnt chpasswd || fail "Failed to set the root password."
                         while true; do
                             user=$(dialog --stdout --inputbox "Create a user. What should this user be called?:" 0 0) || exit 1
                             case "$user" in
@@ -728,7 +767,7 @@ if [ "$lang" = "en" ]; then
                             fi
                             dialog --msgbox "The passwords do not match. Try again" 0 0
                         done
-                        printf '%s:%s\n' "$user" "$up" | chroot /mnt chpasswd
+                        printf '%s:%s\n' "$user" "$up" | chroot /mnt chpasswd || fail "Failed to set the user password."
                         dialog --infobox "Setting keymap" 0 0
                         sed -i "s/^keymap=.*/keymap=\"$lk\"/" /mnt/etc/conf.d/keymaps
                     else
@@ -737,10 +776,10 @@ if [ "$lang" = "en" ]; then
                         exit 1
                     fi
                     dialog --infobox "Installing bootloader onto system. Please wait, as this may take a minute." 0 0
-                    chroot /mnt grub2-install --target=i386-pc /dev/$drv
-                    chroot /mnt grub2-mkconfig -o /boot/grub2/grub.cfg
+                    chroot /mnt grub2-install --target=i386-pc /dev/$drv || fail "Failed to install the bootloader."
+                    chroot /mnt grub2-mkconfig -o /boot/grub2/grub.cfg || fail "Failed to configure the bootloader."
                     if [ -f /mnt/etc/init.d/lightdm ]; then
-                        chroot /mnt rc-update add lightdm default
+                        chroot /mnt rc-update add lightdm default || fail "Failed to enable the login manager."
                     fi
                     swapoff /mnt/swapfile 2>/dev/null
                     umount -R /mnt
@@ -778,15 +817,26 @@ if [ "$lang" = "en" ]; then
                     exit 1
                 fi
                 root=$(dialog --stdout --menu "Select the partition you made for the root volume:" 0 0 5 "$@") || exit 1
+                if [ "$(lsblk -dno PARTTYPE /dev/"$root" 2>/dev/null)" = "c12a7328-f81f-11d2-ba4b-00a0c93ec93b" ]; then
+                    fail "The EFI System partition cannot be used as the root partition. Run the installer again and choose another partition."
+                fi
+                if grep -q "^/dev/$root " /proc/mounts; then
+                    fail "That partition is mounted right now and cannot be formatted. Run the installer again and choose another partition."
+                fi
+                dialog --defaultno --yesno "Root partition: /dev/$root\nFilesystem: ext4\n\nThis partition will be formatted and ALL data on it will be erased. Continue?" 0 0 || exit 1
                     if [ "$(lsblk -dno TYPE /dev/"$root" 2>/dev/null)" = part ]; then
-                        mkfs.ext4 -L kedi /dev/"$root"
-                        mount /dev/"$root" /mnt
+                        mkfs.ext4 -L kedi /dev/"$root" || fail "Failed to create the root filesystem."
+                        mount /dev/"$root" /mnt || fail "Failed to mount the root filesystem."
                         sleep 1
                         dialog --infobox "Copying the Kedi GNU/Linux live system to selected storage device. This may take a minute." 0 0
-                        cp -ax /run/pisilive/sfs/. /mnt/
+                        cp -ax /run/pisilive/sfs/. /mnt/ || fail "Failed to copy the live system."
                         dialog --infobox "Attempting to chroot into installed system." 0 0
                         sleep 1
-                        if for d in dev proc sys run; do mount --rbind /$d /mnt/$d; done; then
+                        mounted=y
+                        for d in dev proc sys run; do
+                            mount --rbind /$d /mnt/$d || mounted=n
+                        done
+                        if [ "$mounted" = y ]; then
                             echo "UUID=$(blkid -s UUID -o value /dev/"$root")  /          ext4  defaults    0 1" >> /mnt/etc/fstab
                         else
                             dialog --msgbox "An error occurred. Exiting" 0 0
@@ -799,7 +849,7 @@ if [ "$lang" = "en" ]; then
                         dialog --infobox "Done." 0 0
                         dialog --infobox "Making initramfs. Please wait, as this may take a minute." 0 0
                         mkswapfile
-                        chroot /mnt mkinitcpio -P
+                        chroot /mnt mkinitcpio -P || fail "Failed to build the initramfs."
                         while true; do
                             host=$(dialog --stdout --inputbox "What should this device be called? Enter the hostname:" 0 0) || exit 1
                             case "$host" in
@@ -837,7 +887,7 @@ if [ "$lang" = "en" ]; then
                             fi
                             dialog --msgbox "The passwords do not match. Try again" 0 0
                         done
-                        printf 'root:%s\n' "$rp" | chroot /mnt chpasswd
+                        printf 'root:%s\n' "$rp" | chroot /mnt chpasswd || fail "Failed to set the root password."
                         while true; do
                             user=$(dialog --stdout --inputbox "Create a user. What should this user be called?:" 0 0) || exit 1
                             case "$user" in
@@ -862,7 +912,7 @@ if [ "$lang" = "en" ]; then
                             fi
                             dialog --msgbox "The passwords do not match. Try again" 0 0
                         done
-                        printf '%s:%s\n' "$user" "$up" | chroot /mnt chpasswd
+                        printf '%s:%s\n' "$user" "$up" | chroot /mnt chpasswd || fail "Failed to set the user password."
                         dialog --infobox "Setting keymap" 0 0
                         sed -i "s/^keymap=.*/keymap=\"$lk\"/" /mnt/etc/conf.d/keymaps
                     else
@@ -872,7 +922,7 @@ if [ "$lang" = "en" ]; then
                     fi
                     dialog --msgbox "Run os-prober and grub/grub2-mkconfig on your existing Linux system in order to add a Kedi GNU/Linux entry to GRUB." 0 0
                     if [ -f /mnt/etc/init.d/lightdm ]; then
-                        chroot /mnt rc-update add lightdm default
+                        chroot /mnt rc-update add lightdm default || fail "Failed to enable the login manager."
                     fi
                     swapoff /mnt/swapfile 2>/dev/null
                     umount -R /mnt
@@ -915,15 +965,26 @@ if [ "$lang" = "en" ]; then
                     exit 1
                 fi
                 root=$(dialog --stdout --menu "Select the partition you made for the root volume:" 0 0 5 "$@") || exit 1
+                if [ "$(lsblk -dno PARTTYPE /dev/"$root" 2>/dev/null)" = "c12a7328-f81f-11d2-ba4b-00a0c93ec93b" ]; then
+                    fail "The EFI System partition cannot be used as the root partition. Run the installer again and choose another partition."
+                fi
+                if grep -q "^/dev/$root " /proc/mounts; then
+                    fail "That partition is mounted right now and cannot be formatted. Run the installer again and choose another partition."
+                fi
+                dialog --defaultno --yesno "Root partition: /dev/$root\nFilesystem: ext4\n\nThis partition will be formatted and ALL data on it will be erased. Continue?" 0 0 || exit 1
                     if [ "$(lsblk -dno TYPE /dev/"$root" 2>/dev/null)" = part ]; then
-                        mkfs.ext4 -L kedi /dev/"$root"
-                        mount /dev/"$root" /mnt
+                        mkfs.ext4 -L kedi /dev/"$root" || fail "Failed to create the root filesystem."
+                        mount /dev/"$root" /mnt || fail "Failed to mount the root filesystem."
                         sleep 1
                         dialog --infobox "Copying the Kedi GNU/Linux live system to selected storage device. This may take a minute." 0 0
-                        cp -ax /run/pisilive/sfs/. /mnt/
+                        cp -ax /run/pisilive/sfs/. /mnt/ || fail "Failed to copy the live system."
                         dialog --infobox "Attempting to chroot into installed system." 0 0
                         sleep 1
-                        if for d in dev proc sys run; do mount --rbind /$d /mnt/$d; done; then
+                        mounted=y
+                        for d in dev proc sys run; do
+                            mount --rbind /$d /mnt/$d || mounted=n
+                        done
+                        if [ "$mounted" = y ]; then
                             echo "UUID=$(blkid -s UUID -o value /dev/$root)  /  ext4  defaults  0 1" >> /mnt/etc/fstab
                         else
                             dialog --msgbox "An error occurred. Exiting" 0 0
@@ -937,7 +998,7 @@ if [ "$lang" = "en" ]; then
                         dialog --infobox "Done." 0 0
                         dialog --infobox "Making initramfs. Please wait, as this may take a minute." 0 0
                         mkswapfile
-                        chroot /mnt mkinitcpio -P
+                        chroot /mnt mkinitcpio -P || fail "Failed to build the initramfs."
                         while true; do
                             host=$(dialog --stdout --inputbox "What should this device be called? Enter the hostname:" 0 0) || exit 1
                             case "$host" in
@@ -975,7 +1036,7 @@ if [ "$lang" = "en" ]; then
                             fi
                             dialog --msgbox "The passwords do not match. Try again" 0 0
                         done
-                        printf 'root:%s\n' "$rp" | chroot /mnt chpasswd
+                        printf 'root:%s\n' "$rp" | chroot /mnt chpasswd || fail "Failed to set the root password."
                         while true; do
                             user=$(dialog --stdout --inputbox "Create a user. What should this user be called?:" 0 0) || exit 1
                             case "$user" in
@@ -1000,16 +1061,16 @@ if [ "$lang" = "en" ]; then
                             fi
                             dialog --msgbox "The passwords do not match. Try again" 0 0
                         done
-                        printf '%s:%s\n' "$user" "$up" | chroot /mnt chpasswd
+                        printf '%s:%s\n' "$user" "$up" | chroot /mnt chpasswd || fail "Failed to set the user password."
                         dialog --infobox "Setting keymap" 0 0
                         sed -i "s/^keymap=.*/keymap=\"$lk\"/" /mnt/etc/conf.d/keymaps
                         dialog --infobox "Installing bootloader onto system. Please wait, as this may take a minute." 0 0
                         disk=$(lsblk -no pkname /dev/"$root")
-                        chroot /mnt grub2-install --target=i386-pc /dev/"$disk"
+                        chroot /mnt grub2-install --target=i386-pc /dev/"$disk" || fail "Failed to install the bootloader."
                         echo "GRUB_DISABLE_OS_PROBER=false" >> /mnt/etc/default/grub
-                        chroot /mnt grub2-mkconfig -o /boot/grub2/grub.cfg
+                        chroot /mnt grub2-mkconfig -o /boot/grub2/grub.cfg || fail "Failed to configure the bootloader."
                         if [ -f /mnt/etc/init.d/lightdm ]; then
-                            chroot /mnt rc-update add lightdm default
+                            chroot /mnt rc-update add lightdm default || fail "Failed to enable the login manager."
                         fi
                         swapoff /mnt/swapfile 2>/dev/null
                         umount -R /mnt
@@ -1108,12 +1169,12 @@ if [ "$lang" = "tr" ]; then
             if [ "$parted" = "y" ]; then
                 udevadm settle
                     if [ "$(lsblk -dno TYPE /dev/"$drv" 2>/dev/null)" = disk ]; then
-                        mkfs.vfat -F 32 /dev/"$drv$pp"1
-                        mkfs.ext4 -L kedi /dev/"$drv$pp"2
-                        mount /dev/"$drv$pp"2 /mnt
+                        mkfs.vfat -F 32 /dev/"$drv$pp"1 || fail "EFI dosya sistemi oluşturulamadı."
+                        mkfs.ext4 -L kedi /dev/"$drv$pp"2 || fail "root dosya sistemi oluşturulamadı."
+                        mount /dev/"$drv$pp"2 /mnt || fail "root dosya sistemi bağlanamadı."
                         sleep 1
                         dialog --infobox "Kedi GNU/Linux canlı sistemi seçilen depolama aygıtına kopyalanıyor. Bu işlem bir dakika sürebilir." 0 0
-                        cp -ax /run/pisilive/sfs/. /mnt/
+                        cp -ax /run/pisilive/sfs/. /mnt/ || fail "Canlı sistem kopyalanamadı."
                         dialog --infobox "Boot dizini oluşturuluyor" 0 0
                         if mkdir -p /mnt/boot/efi; then
                         dialog --infobox "Boot dizini oluşturuldu." 0 0
@@ -1121,10 +1182,16 @@ if [ "$lang" = "tr" ]; then
                         dialog --infobox "Boot dosya sistemi bağlanıyor" 0 0
                         if mount /dev/"$drv$pp"1 /mnt/boot/efi; then
                             dialog --infobox "Tamamlandı" 0 0
+                        else
+                            fail "EFI bölümü bağlanamadı."
                         fi
                         dialog --infobox "Kurulan sisteme chroot yapılmaya çalışılıyor." 0 0
                         sleep 1
-                        if for d in dev proc sys run; do mount --rbind /$d /mnt/$d; done; then
+                        mounted=y
+                        for d in dev proc sys run; do
+                            mount --rbind /$d /mnt/$d || mounted=n
+                        done
+                        if [ "$mounted" = y ]; then
                             echo "UUID=$(blkid -s UUID -o value /dev/"$drv$pp"2)  /          ext4  defaults    0 1" >> /mnt/etc/fstab
                             echo "UUID=$(blkid -s UUID -o value /dev/"$drv$pp"1)  /boot/efi  vfat  umask=0077  0 2" >> /mnt/etc/fstab
                         else
@@ -1138,7 +1205,7 @@ if [ "$lang" = "tr" ]; then
                         dialog --infobox "Tamamlandı." 0 0
                         dialog --infobox "initramfs oluşturuluyor. Lütfen bekleyin, bu işlem bir dakika sürebilir." 0 0
                         mkswapfile
-                        chroot /mnt mkinitcpio -P
+                        chroot /mnt mkinitcpio -P || fail "initramfs oluşturulamadı."
                         while true; do
                             host=$(dialog --stdout --inputbox "Bu cihazın adı ne olsun? Ana bilgisayar adını (hostname) girin:" 0 0) || exit 1
                             case "$host" in
@@ -1176,7 +1243,7 @@ if [ "$lang" = "tr" ]; then
                             fi
                             dialog --msgbox "Parolalar eşleşmedi. Tekrar deneyin" 0 0
                         done
-                        printf 'root:%s\n' "$rp" | chroot /mnt chpasswd
+                        printf 'root:%s\n' "$rp" | chroot /mnt chpasswd || fail "root parolası ayarlanamadı."
                         while true; do
                             user=$(dialog --stdout --inputbox "Bir kullanıcı oluşturun. Bu kullanıcının adı ne olsun?:" 0 0) || exit 1
                             case "$user" in
@@ -1201,21 +1268,26 @@ if [ "$lang" = "tr" ]; then
                             fi
                             dialog --msgbox "Parolalar eşleşmedi. Tekrar deneyin" 0 0
                         done
-                        printf '%s:%s\n' "$user" "$up" | chroot /mnt chpasswd
+                        printf '%s:%s\n' "$user" "$up" | chroot /mnt chpasswd || fail "Kullanıcı parolası ayarlanamadı."
                         dialog --infobox "Klavye düzeni ayarlanıyor" 0 0
                         sed -i "s/^keymap=.*/keymap=\"$lk\"/" /mnt/etc/conf.d/keymaps
                         sed -i 's/^consolefont=.*/consolefont="lat5u-16"/' /mnt/etc/conf.d/consolefont
+                        dialog --infobox "Dil ayarlanıyor" 0 0
+                        grep -q '^tr_TR.UTF-8 UTF-8' /mnt/etc/locale.gen || echo 'tr_TR.UTF-8 UTF-8' >> /mnt/etc/locale.gen
+                        chroot /mnt locale-gen
+                        echo 'LANG="tr_TR.UTF-8"' > /mnt/etc/env.d/03locale
+                        chroot /mnt update-environment
                     else
                         dialog --msgbox "'$drv' adında bir depolama aygıtı yok. Tekrar deneyin" 0 0
                         sleep 1
                         exit 1
                     fi
                     dialog --infobox "Önyükleyici sisteme kuruluyor. Lütfen bekleyin, bu işlem bir dakika sürebilir." 0 0
-                    chroot /mnt grub2-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=Kedi
-                    chroot /mnt grub2-install --target=x86_64-efi --efi-directory=/boot/efi --removable
-                    chroot /mnt grub2-mkconfig -o /boot/grub2/grub.cfg
+                    chroot /mnt grub2-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=Kedi || fail "Önyükleyici kurulamadı."
+                    chroot /mnt grub2-install --target=x86_64-efi --efi-directory=/boot/efi --removable || fail "Önyükleyici kurulamadı."
+                    chroot /mnt grub2-mkconfig -o /boot/grub2/grub.cfg || fail "Önyükleyici yapılandırılamadı."
                     if [ -f /mnt/etc/init.d/lightdm ]; then
-                        chroot /mnt rc-update add lightdm default
+                        chroot /mnt rc-update add lightdm default || fail "Oturum yöneticisi etkinleştirilemedi."
                     fi
                     swapoff /mnt/swapfile 2>/dev/null
                     umount -R /mnt
@@ -1253,15 +1325,26 @@ if [ "$lang" = "tr" ]; then
                     exit 1
                 fi
                 root=$(dialog --stdout --menu "root birimi için oluşturduğunuz bölümü seçin:" 0 0 5 "$@") || exit 1
+                if [ "$(lsblk -dno PARTTYPE /dev/"$root" 2>/dev/null)" = "c12a7328-f81f-11d2-ba4b-00a0c93ec93b" ]; then
+                    fail "EFI Sistem bölümü root bölümü olarak kullanılamaz. Kurulum programını yeniden çalıştırın ve başka bir bölüm seçin."
+                fi
+                if grep -q "^/dev/$root " /proc/mounts; then
+                    fail "Bu bölüm şu anda bağlı ve biçimlendirilemez. Kurulum programını yeniden çalıştırın ve başka bir bölüm seçin."
+                fi
+                dialog --defaultno --yesno "root bölümü: /dev/$root\nDosya sistemi: ext4\n\nBu bölüm biçimlendirilecek ve üzerindeki TÜM veriler silinecek. Devam edilsin mi?" 0 0 || exit 1
                     if [ "$(lsblk -dno TYPE /dev/"$root" 2>/dev/null)" = part ]; then
-                        mkfs.ext4 -L kedi /dev/"$root"
-                        mount /dev/"$root" /mnt
+                        mkfs.ext4 -L kedi /dev/"$root" || fail "root dosya sistemi oluşturulamadı."
+                        mount /dev/"$root" /mnt || fail "root dosya sistemi bağlanamadı."
                         sleep 1
                         dialog --infobox "Kedi GNU/Linux canlı sistemi seçilen depolama aygıtına kopyalanıyor. Bu işlem bir dakika sürebilir." 0 0
-                        cp -ax /run/pisilive/sfs/. /mnt/
+                        cp -ax /run/pisilive/sfs/. /mnt/ || fail "Canlı sistem kopyalanamadı."
                         dialog --infobox "Kurulan sisteme chroot yapılmaya çalışılıyor." 0 0
                         sleep 1
-                        if for d in dev proc sys run; do mount --rbind /$d /mnt/$d; done; then
+                        mounted=y
+                        for d in dev proc sys run; do
+                            mount --rbind /$d /mnt/$d || mounted=n
+                        done
+                        if [ "$mounted" = y ]; then
                             echo "UUID=$(blkid -s UUID -o value /dev/"$root")  /          ext4  defaults    0 1" >> /mnt/etc/fstab
                         else
                             dialog --msgbox "Bir hata oluştu. Çıkılıyor" 0 0
@@ -1274,7 +1357,7 @@ if [ "$lang" = "tr" ]; then
                         dialog --infobox "Tamamlandı." 0 0
                         dialog --infobox "initramfs oluşturuluyor. Lütfen bekleyin, bu işlem bir dakika sürebilir." 0 0
                         mkswapfile
-                        chroot /mnt mkinitcpio -P
+                        chroot /mnt mkinitcpio -P || fail "initramfs oluşturulamadı."
                         while true; do
                             host=$(dialog --stdout --inputbox "Bu cihazın adı ne olsun? Ana bilgisayar adını (hostname) girin:" 0 0) || exit 1
                             case "$host" in
@@ -1312,7 +1395,7 @@ if [ "$lang" = "tr" ]; then
                             fi
                             dialog --msgbox "Parolalar eşleşmedi. Tekrar deneyin" 0 0
                         done
-                        printf 'root:%s\n' "$rp" | chroot /mnt chpasswd
+                        printf 'root:%s\n' "$rp" | chroot /mnt chpasswd || fail "root parolası ayarlanamadı."
                         while true; do
                             user=$(dialog --stdout --inputbox "Bir kullanıcı oluşturun. Bu kullanıcının adı ne olsun?:" 0 0) || exit 1
                             case "$user" in
@@ -1337,10 +1420,15 @@ if [ "$lang" = "tr" ]; then
                             fi
                             dialog --msgbox "Parolalar eşleşmedi. Tekrar deneyin" 0 0
                         done
-                        printf '%s:%s\n' "$user" "$up" | chroot /mnt chpasswd
+                        printf '%s:%s\n' "$user" "$up" | chroot /mnt chpasswd || fail "Kullanıcı parolası ayarlanamadı."
                         dialog --infobox "Klavye düzeni ayarlanıyor" 0 0
                         sed -i "s/^keymap=.*/keymap=\"$lk\"/" /mnt/etc/conf.d/keymaps
                         sed -i 's/^consolefont=.*/consolefont="lat5u-16"/' /mnt/etc/conf.d/consolefont
+                        dialog --infobox "Dil ayarlanıyor" 0 0
+                        grep -q '^tr_TR.UTF-8 UTF-8' /mnt/etc/locale.gen || echo 'tr_TR.UTF-8 UTF-8' >> /mnt/etc/locale.gen
+                        chroot /mnt locale-gen
+                        echo 'LANG="tr_TR.UTF-8"' > /mnt/etc/env.d/03locale
+                        chroot /mnt update-environment
                     else
                         dialog --msgbox "'$root' adında bir depolama aygıtı yok. Tekrar deneyin" 0 0
                         sleep 1
@@ -1348,7 +1436,7 @@ if [ "$lang" = "tr" ]; then
                     fi
                     dialog --msgbox "GRUB'a Kedi GNU/Linux girdisi eklemek için mevcut Linux sisteminizde os-prober ve grub/grub2-mkconfig komutlarını çalıştırın." 0 0
                     if [ -f /mnt/etc/init.d/lightdm ]; then
-                        chroot /mnt rc-update add lightdm default
+                        chroot /mnt rc-update add lightdm default || fail "Oturum yöneticisi etkinleştirilemedi."
                     fi
                     swapoff /mnt/swapfile 2>/dev/null
                     umount -R /mnt
@@ -1391,6 +1479,13 @@ if [ "$lang" = "tr" ]; then
                     exit 1
                 fi
                 root=$(dialog --stdout --menu "root birimi için oluşturduğunuz bölümü seçin:" 0 0 5 "$@") || exit 1
+                if [ "$(lsblk -dno PARTTYPE /dev/"$root" 2>/dev/null)" = "c12a7328-f81f-11d2-ba4b-00a0c93ec93b" ]; then
+                    fail "EFI Sistem bölümü root bölümü olarak kullanılamaz. Kurulum programını yeniden çalıştırın ve başka bir bölüm seçin."
+                fi
+                if grep -q "^/dev/$root " /proc/mounts; then
+                    fail "Bu bölüm şu anda bağlı ve biçimlendirilemez. Kurulum programını yeniden çalıştırın ve başka bir bölüm seçin."
+                fi
+                dialog --defaultno --yesno "root bölümü: /dev/$root\nDosya sistemi: ext4\n\nBu bölüm biçimlendirilecek ve üzerindeki TÜM veriler silinecek. Devam edilsin mi?" 0 0 || exit 1
                 efi=
                 live=$(findmnt -no SOURCE /run/pisilive/medium 2>/dev/null)
                 live=${live#/dev/}
@@ -1419,15 +1514,15 @@ if [ "$lang" = "tr" ]; then
                 #If the user made an ESP with cfdisk but didnt format it
                 exists=$(lsblk -dno FSTYPE /dev/"$efi")
                 if [ -z "$exists" ]; then
-                    mkfs.vfat -F 32 /dev/"$efi"
+                    mkfs.vfat -F 32 /dev/"$efi" || fail "EFI dosya sistemi oluşturulamadı."
                 fi
                     if [ "$(lsblk -dno TYPE /dev/"$root" 2>/dev/null)" = part ]; then
                         if [ "$(lsblk -dno TYPE /dev/"$efi" 2>/dev/null)" = part ]; then
-                            mkfs.ext4 -L kedi /dev/"$root"
-                            mount /dev/"$root" /mnt
+                            mkfs.ext4 -L kedi /dev/"$root" || fail "root dosya sistemi oluşturulamadı."
+                            mount /dev/"$root" /mnt || fail "root dosya sistemi bağlanamadı."
                             sleep 1
                             dialog --infobox "Kedi GNU/Linux canlı sistemi seçilen depolama aygıtına kopyalanıyor. Bu işlem bir dakika sürebilir." 0 0
-                            cp -ax /run/pisilive/sfs/. /mnt/
+                            cp -ax /run/pisilive/sfs/. /mnt/ || fail "Canlı sistem kopyalanamadı."
                             dialog --infobox "Boot dizini oluşturuluyor" 0 0
                             if mkdir -p /mnt/boot/efi; then
                             dialog --infobox "Boot dizini oluşturuldu." 0 0
@@ -1435,10 +1530,16 @@ if [ "$lang" = "tr" ]; then
                             dialog --infobox "Boot dosya sistemi bağlanıyor" 0 0
                             if mount /dev/"$efi" /mnt/boot/efi; then
                                 dialog --infobox "Tamamlandı" 0 0
+                            else
+                                fail "EFI bölümü bağlanamadı."
                             fi
                             dialog --infobox "Kurulan sisteme chroot yapılmaya çalışılıyor." 0 0
                             sleep 1
-                            if for d in dev proc sys run; do mount --rbind /$d /mnt/$d; done; then
+                            mounted=y
+                            for d in dev proc sys run; do
+                                mount --rbind /$d /mnt/$d || mounted=n
+                            done
+                            if [ "$mounted" = y ]; then
                                 echo "UUID=$(blkid -s UUID -o value /dev/"$root")  /          ext4  defaults    0 1" >> /mnt/etc/fstab
                                 echo "UUID=$(blkid -s UUID -o value /dev/"$efi")  /boot/efi  vfat  umask=0077  0 2" >> /mnt/etc/fstab
                             else
@@ -1452,7 +1553,7 @@ if [ "$lang" = "tr" ]; then
                             dialog --infobox "Tamamlandı." 0 0
                             dialog --infobox "initramfs oluşturuluyor. Lütfen bekleyin, bu işlem bir dakika sürebilir." 0 0
                             mkswapfile
-                            chroot /mnt mkinitcpio -P
+                            chroot /mnt mkinitcpio -P || fail "initramfs oluşturulamadı."
                             while true; do
                                 host=$(dialog --stdout --inputbox "Bu cihazın adı ne olsun? Ana bilgisayar adını (hostname) girin:" 0 0) || exit 1
                                 case "$host" in
@@ -1490,7 +1591,7 @@ if [ "$lang" = "tr" ]; then
                                 fi
                                 dialog --msgbox "Parolalar eşleşmedi. Tekrar deneyin" 0 0
                             done
-                            printf 'root:%s\n' "$rp" | chroot /mnt chpasswd
+                            printf 'root:%s\n' "$rp" | chroot /mnt chpasswd || fail "root parolası ayarlanamadı."
                             while true; do
                                 user=$(dialog --stdout --inputbox "Bir kullanıcı oluşturun. Bu kullanıcının adı ne olsun?:" 0 0) || exit 1
                                 case "$user" in
@@ -1515,21 +1616,26 @@ if [ "$lang" = "tr" ]; then
                                 fi
                                 dialog --msgbox "Parolalar eşleşmedi. Tekrar deneyin" 0 0
                             done
-                            printf '%s:%s\n' "$user" "$up" | chroot /mnt chpasswd
+                            printf '%s:%s\n' "$user" "$up" | chroot /mnt chpasswd || fail "Kullanıcı parolası ayarlanamadı."
                             dialog --infobox "Klavye düzeni ayarlanıyor" 0 0
                             sed -i "s/^keymap=.*/keymap=\"$lk\"/" /mnt/etc/conf.d/keymaps
                             sed -i 's/^consolefont=.*/consolefont="lat5u-16"/' /mnt/etc/conf.d/consolefont
+                            dialog --infobox "Dil ayarlanıyor" 0 0
+                            grep -q '^tr_TR.UTF-8 UTF-8' /mnt/etc/locale.gen || echo 'tr_TR.UTF-8 UTF-8' >> /mnt/etc/locale.gen
+                            chroot /mnt locale-gen
+                            echo 'LANG="tr_TR.UTF-8"' > /mnt/etc/env.d/03locale
+                            chroot /mnt update-environment
                         else
                             dialog --msgbox "'$efi' adında bir bölüm yok" 0 0
                             sleep 1
                             exit 1
                         fi
                         dialog --infobox "Önyükleyici sisteme kuruluyor. Lütfen bekleyin, bu işlem bir dakika sürebilir." 0 0
-                        chroot /mnt grub2-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=Kedi
+                        chroot /mnt grub2-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=Kedi || fail "Önyükleyici kurulamadı."
                         echo "GRUB_DISABLE_OS_PROBER=false" >> /mnt/etc/default/grub
-                        chroot /mnt grub2-mkconfig -o /boot/grub2/grub.cfg
+                        chroot /mnt grub2-mkconfig -o /boot/grub2/grub.cfg || fail "Önyükleyici yapılandırılamadı."
                         if [ -f /mnt/etc/init.d/lightdm ]; then
-                            chroot /mnt rc-update add lightdm default
+                            chroot /mnt rc-update add lightdm default || fail "Oturum yöneticisi etkinleştirilemedi."
                         fi
                         swapoff /mnt/swapfile 2>/dev/null
                         umount -R /mnt
@@ -1618,14 +1724,18 @@ if [ "$lang" = "tr" ]; then
                             exit 1
                         fi
                         case "$drv" in *[0-9]) pp=p ;; *) pp= ;; esac
-                        mkfs.ext4 -L kedi /dev/"$drv$pp"1
-                        mount /dev/"$drv$pp"1 /mnt
+                        mkfs.ext4 -L kedi /dev/"$drv$pp"1 || fail "root dosya sistemi oluşturulamadı."
+                        mount /dev/"$drv$pp"1 /mnt || fail "root dosya sistemi bağlanamadı."
                         sleep 1
                         dialog --infobox "Kedi GNU/Linux canlı sistemi seçilen depolama aygıtına kopyalanıyor. Bu işlem bir dakika sürebilir." 0 0
-                        cp -ax /run/pisilive/sfs/. /mnt/
+                        cp -ax /run/pisilive/sfs/. /mnt/ || fail "Canlı sistem kopyalanamadı."
                         dialog --infobox "Kurulan sisteme chroot yapılmaya çalışılıyor." 0 0
                         sleep 1
-                        if for d in dev proc sys run; do mount --rbind /$d /mnt/$d; done; then
+                        mounted=y
+                        for d in dev proc sys run; do
+                            mount --rbind /$d /mnt/$d || mounted=n
+                        done
+                        if [ "$mounted" = y ]; then
                             echo "UUID=$(blkid -s UUID -o value /dev/"$drv$pp"1)  /          ext4  defaults    0 1" >> /mnt/etc/fstab
                         else
                             dialog --msgbox "Bir hata oluştu. Çıkılıyor" 0 0
@@ -1638,7 +1748,7 @@ if [ "$lang" = "tr" ]; then
                         dialog --infobox "Tamamlandı." 0 0
                         dialog --infobox "initramfs oluşturuluyor. Lütfen bekleyin, bu işlem bir dakika sürebilir." 0 0
                         mkswapfile
-                        chroot /mnt mkinitcpio -P
+                        chroot /mnt mkinitcpio -P || fail "initramfs oluşturulamadı."
                         while true; do
                             host=$(dialog --stdout --inputbox "Bu cihazın adı ne olsun? Ana bilgisayar adını (hostname) girin:" 0 0) || exit 1
                             case "$host" in
@@ -1676,7 +1786,7 @@ if [ "$lang" = "tr" ]; then
                             fi
                             dialog --msgbox "Parolalar eşleşmedi. Tekrar deneyin" 0 0
                         done
-                        printf 'root:%s\n' "$rp" | chroot /mnt chpasswd
+                        printf 'root:%s\n' "$rp" | chroot /mnt chpasswd || fail "root parolası ayarlanamadı."
                         while true; do
                             user=$(dialog --stdout --inputbox "Bir kullanıcı oluşturun. Bu kullanıcının adı ne olsun?:" 0 0) || exit 1
                             case "$user" in
@@ -1701,20 +1811,25 @@ if [ "$lang" = "tr" ]; then
                             fi
                             dialog --msgbox "Parolalar eşleşmedi. Tekrar deneyin" 0 0
                         done
-                        printf '%s:%s\n' "$user" "$up" | chroot /mnt chpasswd
+                        printf '%s:%s\n' "$user" "$up" | chroot /mnt chpasswd || fail "Kullanıcı parolası ayarlanamadı."
                         dialog --infobox "Klavye düzeni ayarlanıyor" 0 0
                         sed -i "s/^keymap=.*/keymap=\"$lk\"/" /mnt/etc/conf.d/keymaps
                         sed -i 's/^consolefont=.*/consolefont="lat5u-16"/' /mnt/etc/conf.d/consolefont
+                        dialog --infobox "Dil ayarlanıyor" 0 0
+                        grep -q '^tr_TR.UTF-8 UTF-8' /mnt/etc/locale.gen || echo 'tr_TR.UTF-8 UTF-8' >> /mnt/etc/locale.gen
+                        chroot /mnt locale-gen
+                        echo 'LANG="tr_TR.UTF-8"' > /mnt/etc/env.d/03locale
+                        chroot /mnt update-environment
                     else
                         dialog --msgbox "'$drv' adında bir depolama aygıtı yok. Tekrar deneyin" 0 0
                         sleep 1
                         exit 1
                     fi
                     dialog --infobox "Önyükleyici sisteme kuruluyor. Lütfen bekleyin, bu işlem bir dakika sürebilir." 0 0
-                    chroot /mnt grub2-install --target=i386-pc /dev/$drv
-                    chroot /mnt grub2-mkconfig -o /boot/grub2/grub.cfg
+                    chroot /mnt grub2-install --target=i386-pc /dev/$drv || fail "Önyükleyici kurulamadı."
+                    chroot /mnt grub2-mkconfig -o /boot/grub2/grub.cfg || fail "Önyükleyici yapılandırılamadı."
                     if [ -f /mnt/etc/init.d/lightdm ]; then
-                        chroot /mnt rc-update add lightdm default
+                        chroot /mnt rc-update add lightdm default || fail "Oturum yöneticisi etkinleştirilemedi."
                     fi
                     swapoff /mnt/swapfile 2>/dev/null
                     umount -R /mnt
@@ -1752,15 +1867,26 @@ if [ "$lang" = "tr" ]; then
                     exit 1
                 fi
                 root=$(dialog --stdout --menu "root birimi için oluşturduğunuz bölümü seçin:" 0 0 5 "$@") || exit 1
+                if [ "$(lsblk -dno PARTTYPE /dev/"$root" 2>/dev/null)" = "c12a7328-f81f-11d2-ba4b-00a0c93ec93b" ]; then
+                    fail "EFI Sistem bölümü root bölümü olarak kullanılamaz. Kurulum programını yeniden çalıştırın ve başka bir bölüm seçin."
+                fi
+                if grep -q "^/dev/$root " /proc/mounts; then
+                    fail "Bu bölüm şu anda bağlı ve biçimlendirilemez. Kurulum programını yeniden çalıştırın ve başka bir bölüm seçin."
+                fi
+                dialog --defaultno --yesno "root bölümü: /dev/$root\nDosya sistemi: ext4\n\nBu bölüm biçimlendirilecek ve üzerindeki TÜM veriler silinecek. Devam edilsin mi?" 0 0 || exit 1
                     if [ "$(lsblk -dno TYPE /dev/"$root" 2>/dev/null)" = part ]; then
-                        mkfs.ext4 -L kedi /dev/"$root"
-                        mount /dev/"$root" /mnt
+                        mkfs.ext4 -L kedi /dev/"$root" || fail "root dosya sistemi oluşturulamadı."
+                        mount /dev/"$root" /mnt || fail "root dosya sistemi bağlanamadı."
                         sleep 1
                         dialog --infobox "Kedi GNU/Linux canlı sistemi seçilen depolama aygıtına kopyalanıyor. Bu işlem bir dakika sürebilir." 0 0
-                        cp -ax /run/pisilive/sfs/. /mnt/
+                        cp -ax /run/pisilive/sfs/. /mnt/ || fail "Canlı sistem kopyalanamadı."
                         dialog --infobox "Kurulan sisteme chroot yapılmaya çalışılıyor." 0 0
                         sleep 1
-                        if for d in dev proc sys run; do mount --rbind /$d /mnt/$d; done; then
+                        mounted=y
+                        for d in dev proc sys run; do
+                            mount --rbind /$d /mnt/$d || mounted=n
+                        done
+                        if [ "$mounted" = y ]; then
                             echo "UUID=$(blkid -s UUID -o value /dev/"$root")  /          ext4  defaults    0 1" >> /mnt/etc/fstab
                         else
                             dialog --msgbox "Bir hata oluştu. Çıkılıyor" 0 0
@@ -1773,7 +1899,7 @@ if [ "$lang" = "tr" ]; then
                         dialog --infobox "Tamamlandı." 0 0
                         dialog --infobox "initramfs oluşturuluyor. Lütfen bekleyin, bu işlem bir dakika sürebilir." 0 0
                         mkswapfile
-                        chroot /mnt mkinitcpio -P
+                        chroot /mnt mkinitcpio -P || fail "initramfs oluşturulamadı."
                         while true; do
                             host=$(dialog --stdout --inputbox "Bu cihazın adı ne olsun? Ana bilgisayar adını (hostname) girin:" 0 0) || exit 1
                             case "$host" in
@@ -1811,7 +1937,7 @@ if [ "$lang" = "tr" ]; then
                             fi
                             dialog --msgbox "Parolalar eşleşmedi. Tekrar deneyin" 0 0
                         done
-                        printf 'root:%s\n' "$rp" | chroot /mnt chpasswd
+                        printf 'root:%s\n' "$rp" | chroot /mnt chpasswd || fail "root parolası ayarlanamadı."
                         while true; do
                             user=$(dialog --stdout --inputbox "Bir kullanıcı oluşturun. Bu kullanıcının adı ne olsun?:" 0 0) || exit 1
                             case "$user" in
@@ -1836,10 +1962,15 @@ if [ "$lang" = "tr" ]; then
                             fi
                             dialog --msgbox "Parolalar eşleşmedi. Tekrar deneyin" 0 0
                         done
-                        printf '%s:%s\n' "$user" "$up" | chroot /mnt chpasswd
+                        printf '%s:%s\n' "$user" "$up" | chroot /mnt chpasswd || fail "Kullanıcı parolası ayarlanamadı."
                         dialog --infobox "Klavye düzeni ayarlanıyor" 0 0
                         sed -i "s/^keymap=.*/keymap=\"$lk\"/" /mnt/etc/conf.d/keymaps
                         sed -i 's/^consolefont=.*/consolefont="lat5u-16"/' /mnt/etc/conf.d/consolefont
+                        dialog --infobox "Dil ayarlanıyor" 0 0
+                        grep -q '^tr_TR.UTF-8 UTF-8' /mnt/etc/locale.gen || echo 'tr_TR.UTF-8 UTF-8' >> /mnt/etc/locale.gen
+                        chroot /mnt locale-gen
+                        echo 'LANG="tr_TR.UTF-8"' > /mnt/etc/env.d/03locale
+                        chroot /mnt update-environment
                     else
                         dialog --msgbox "'$root' adında bir depolama aygıtı yok. Tekrar deneyin" 0 0
                         sleep 1
@@ -1847,7 +1978,7 @@ if [ "$lang" = "tr" ]; then
                     fi
                     dialog --msgbox "GRUB'a Kedi GNU/Linux girdisi eklemek için mevcut Linux sisteminizde os-prober ve grub/grub2-mkconfig komutlarını çalıştırın." 0 0
                     if [ -f /mnt/etc/init.d/lightdm ]; then
-                        chroot /mnt rc-update add lightdm default
+                        chroot /mnt rc-update add lightdm default || fail "Oturum yöneticisi etkinleştirilemedi."
                     fi
                     swapoff /mnt/swapfile 2>/dev/null
                     umount -R /mnt
@@ -1890,15 +2021,26 @@ if [ "$lang" = "tr" ]; then
                     exit 1
                 fi
                 root=$(dialog --stdout --menu "root birimi için oluşturduğunuz bölümü seçin:" 0 0 5 "$@") || exit 1
+                if [ "$(lsblk -dno PARTTYPE /dev/"$root" 2>/dev/null)" = "c12a7328-f81f-11d2-ba4b-00a0c93ec93b" ]; then
+                    fail "EFI Sistem bölümü root bölümü olarak kullanılamaz. Kurulum programını yeniden çalıştırın ve başka bir bölüm seçin."
+                fi
+                if grep -q "^/dev/$root " /proc/mounts; then
+                    fail "Bu bölüm şu anda bağlı ve biçimlendirilemez. Kurulum programını yeniden çalıştırın ve başka bir bölüm seçin."
+                fi
+                dialog --defaultno --yesno "root bölümü: /dev/$root\nDosya sistemi: ext4\n\nBu bölüm biçimlendirilecek ve üzerindeki TÜM veriler silinecek. Devam edilsin mi?" 0 0 || exit 1
                     if [ "$(lsblk -dno TYPE /dev/"$root" 2>/dev/null)" = part ]; then
-                        mkfs.ext4 -L kedi /dev/"$root"
-                        mount /dev/"$root" /mnt
+                        mkfs.ext4 -L kedi /dev/"$root" || fail "root dosya sistemi oluşturulamadı."
+                        mount /dev/"$root" /mnt || fail "root dosya sistemi bağlanamadı."
                         sleep 1
                         dialog --infobox "Kedi GNU/Linux canlı sistemi seçilen depolama aygıtına kopyalanıyor. Bu işlem bir dakika sürebilir." 0 0
-                        cp -ax /run/pisilive/sfs/. /mnt/
+                        cp -ax /run/pisilive/sfs/. /mnt/ || fail "Canlı sistem kopyalanamadı."
                         dialog --infobox "Kurulan sisteme chroot yapılmaya çalışılıyor." 0 0
                         sleep 1
-                        if for d in dev proc sys run; do mount --rbind /$d /mnt/$d; done; then
+                        mounted=y
+                        for d in dev proc sys run; do
+                            mount --rbind /$d /mnt/$d || mounted=n
+                        done
+                        if [ "$mounted" = y ]; then
                             echo "UUID=$(blkid -s UUID -o value /dev/$root)  /  ext4  defaults  0 1" >> /mnt/etc/fstab
                         else
                             dialog --msgbox "Bir hata oluştu. Çıkılıyor" 0 0
@@ -1912,7 +2054,7 @@ if [ "$lang" = "tr" ]; then
                         dialog --infobox "Tamamlandı." 0 0
                         dialog --infobox "initramfs oluşturuluyor. Lütfen bekleyin, bu işlem bir dakika sürebilir." 0 0
                         mkswapfile
-                        chroot /mnt mkinitcpio -P
+                        chroot /mnt mkinitcpio -P || fail "initramfs oluşturulamadı."
                         while true; do
                             host=$(dialog --stdout --inputbox "Bu cihazın adı ne olsun? Ana bilgisayar adını (hostname) girin:" 0 0) || exit 1
                             case "$host" in
@@ -1950,7 +2092,7 @@ if [ "$lang" = "tr" ]; then
                             fi
                             dialog --msgbox "Parolalar eşleşmedi. Tekrar deneyin" 0 0
                         done
-                        printf 'root:%s\n' "$rp" | chroot /mnt chpasswd
+                        printf 'root:%s\n' "$rp" | chroot /mnt chpasswd || fail "root parolası ayarlanamadı."
                         while true; do
                             user=$(dialog --stdout --inputbox "Bir kullanıcı oluşturun. Bu kullanıcının adı ne olsun?:" 0 0) || exit 1
                             case "$user" in
@@ -1975,22 +2117,22 @@ if [ "$lang" = "tr" ]; then
                             fi
                             dialog --msgbox "Parolalar eşleşmedi. Tekrar deneyin" 0 0
                         done
-                        printf '%s:%s\n' "$user" "$up" | chroot /mnt chpasswd
+                        printf '%s:%s\n' "$user" "$up" | chroot /mnt chpasswd || fail "Kullanıcı parolası ayarlanamadı."
                         dialog --infobox "Klavye düzeni ayarlanıyor" 0 0
                         sed -i "s/^keymap=.*/keymap=\"$lk\"/" /mnt/etc/conf.d/keymaps
                         sed -i 's/^consolefont=.*/consolefont="lat5u-16"/' /mnt/etc/conf.d/consolefont
                         dialog --infobox "Önyükleyici sisteme kuruluyor. Lütfen bekleyin, bu işlem bir dakika sürebilir." 0 0
                         disk=$(lsblk -no pkname /dev/"$root")
-                        chroot /mnt grub2-install --target=i386-pc /dev/"$disk"
+                        chroot /mnt grub2-install --target=i386-pc /dev/"$disk" || fail "Önyükleyici kurulamadı."
                         echo "GRUB_DISABLE_OS_PROBER=false" >> /mnt/etc/default/grub
-                        chroot /mnt grub2-mkconfig -o /boot/grub2/grub.cfg
+                        chroot /mnt grub2-mkconfig -o /boot/grub2/grub.cfg || fail "Önyükleyici yapılandırılamadı."
                         dialog --infobox "Dil ayarlanıyor" 0 0
                         grep -q '^tr_TR.UTF-8 UTF-8' /mnt/etc/locale.gen || echo 'tr_TR.UTF-8 UTF-8' >> /mnt/etc/locale.gen
                         chroot /mnt locale-gen
                         echo 'LANG="tr_TR.UTF-8"' > /mnt/etc/env.d/03locale
                         chroot /mnt update-environment
                         if [ -f /mnt/etc/init.d/lightdm ]; then
-                            chroot /mnt rc-update add lightdm default
+                            chroot /mnt rc-update add lightdm default || fail "Oturum yöneticisi etkinleştirilemedi."
                         fi
                         swapoff /mnt/swapfile 2>/dev/null
                         umount -R /mnt
@@ -2002,6 +2144,5 @@ if [ "$lang" = "tr" ]; then
                     fi
             fi
         fi
-
     fi
 fi
