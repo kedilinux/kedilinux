@@ -11,6 +11,7 @@
 # This works on both Base and IceWM ISOs, as it detects if lightdm is already copied to the selected drive,
 # and adds it to the default runlevel if it is. It is not recommended to run from a tty on an LXQt ISO.
 
+# Automatically detect if the system is BIOS or UEFI
 if [ -d /sys/firmware/efi ]; then
     uefi=y
 else
@@ -25,13 +26,13 @@ fail() {
 LOG=/tmp/kedi-install.log
 FAILFILE=/tmp/kedi-install.fail
 
-# for use inside the progress-bar group: it runs in a pipe, so record the failure and leave the group
+# For use inside the progress-bar group
 gfail() {
     printf '%s\n' "$1" > "$FAILFILE"
     exit 1
 }
 
-# one instruction for dialog --gauge: percent and label
+# One instruction for dialog --gauge
 say() {
     printf 'XXX\n%s\n%s\nXXX\n' "$1" "$2"
 }
