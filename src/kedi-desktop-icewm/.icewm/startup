@@ -1,3 +1,10 @@
 #!/bin/sh
+# volumeicon: left click opens the volume slider, middle click mutes.
+# volumeicon only reads the user's own config, so create it once if the user has none yet.
+vconf="${XDG_CONFIG_HOME:-$HOME/.config}/volumeicon/volumeicon"
+if [ ! -f "$vconf" ]; then
+    mkdir -p "${vconf%/*}"
+    printf '[StatusIcon]\nlmb_slider=true\nmmb_mute=true\n' > "$vconf"
+fi
 volumeicon &
 env GTK_THEME=Kedi-dark iwd-applet-xembed &
