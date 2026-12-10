@@ -1,8 +1,49 @@
-# app-select as a start-menu popup, above the bottom-left of the taskbar.
-# Class from: wmctrl -lx  ->  app-select.App-select
-# Geometry: 640x480 window, x=+0 (left edge), y=-25 (taskbar is 25 px tall).
-app-select.App-select.geometry: 640x480+0-25
-app-select.App-select.dTitleBar: 0
-app-select.App-select.dBorder: 0
-app-select.App-select.ignoreTaskBar: 1
-app-select.App-select.layer: OnTop
+# This is an example for IceWM's window options file.
+#
+# Place your variants in /etc/X11/icewm or in $HOME/.icewm
+# since modifications to this file will be discarded when you
+# (re)install icewm.
+
+xterm.icon: xterm
+rxvt.icon: xterm
+rxvt-unicode.icon: xterm
+urxvtc.icon: urxvt
+urxvt.icon: urxvt
+nxterm.icon: xterm
+fte.icon: fte
+emacs.Emacs.icon: emacs
+AWTapp.icon: java
+# workaround for XV window repositioning problems
+xv.nonICCCMconfigureRequest: 1
+xeyes.ignoreWinList: 0
+xeyes.ignoreTaskBar: 1
+xeyes.allWorkspaces: 1
+xeyes.dTitleBar: 0
+xeyes.dBorder: 0
+xeyes.dSysMenu: 0
+xeyes.dResize: 0
+xeyes.dClose: 0
+xeyes.dMinimize: 0
+xeyes.dMaximize: 0
+xeyes.ignoreNoFocusHint: 1
+
+XClock.ignoreNoFocusHint: 1
+Vim.icon: vim
+
+applix.ignoreNoFocusHint: 1
+XDdts.noFocusOnAppRaise: 1
+Wingz.noFocusOnAppRaise: 1
+WingzPro.noFocusOnAppRaise: 1
+
+gkrellm.Gkrellm.allWorkspaces: 1
+gkrellm.Gkrellm.ignoreTaskBar: 1
+gkrellm.Gkrellm.layer: Below
+#gkrellm.Gkrellm.doNotCover: 1
+
+MainWindow.licq.allWorkspaces: 1
+MainWindow.licq.ignoreQuickSwitch: 1
+MainWindow.licq.ignoreWinList: 1
+MainWindow.licq.layer: Below
+#MainWindow.licq.doNotCover: 1
+
+xmms.tray: Exclusive
