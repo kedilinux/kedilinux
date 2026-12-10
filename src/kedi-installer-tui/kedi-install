@@ -75,6 +75,23 @@ if [ "$lang" = "tr" ]; then
     setfont lat5u-16 2>/dev/null
 fi
 
+# System locale (LANG) for the installed system, picked like the keyboard layout.
+# en_US and tr_TR are pinned at the top; then every other locale whose definition exists on the live system.
+if [ "$lang" = "tr" ]; then
+    set -- en_US.UTF-8 "English (US)" tr_TR.UTF-8 "Türkçe (Türkiye)"
+else
+    set -- en_US.UTF-8 "English (US)" tr_TR.UTF-8 "Turkish (Turkey)"
+fi
+for l in $(ls /usr/share/i18n/locales 2>/dev/null | grep -E '^[a-z]{2,3}_[A-Z]{2}$'); do
+    case "$l" in en_US|tr_TR) continue ;; esac
+    set -- "$@" "$l.UTF-8" ""
+done
+if [ "$lang" = "tr" ]; then
+    loc=$(dialog --stdout --default-item tr_TR.UTF-8 --menu "Sistem dilini seçin:" 20 50 12 "$@") || exit 1
+else
+    loc=$(dialog --stdout --menu "Select the system locale:" 20 50 12 "$@") || exit 1
+fi
+
 if [ "$lang" = "en" ]; then
     if [ "$uefi" = y ]; then
         set -- us "English (US)" trq "Turkish (Q)"
@@ -267,6 +284,11 @@ if [ "$lang" = "en" ]; then
                         printf '%s:%s\n' "$user" "$up" | chroot /mnt chpasswd || fail "Failed to set the user password."
                         dialog --infobox "Setting keymap" 0 0
                         sed -i "s/^keymap=.*/keymap=\"$lk\"/" /mnt/etc/conf.d/keymaps
+                        dialog --infobox "Setting the system locale" 0 0
+                        grep -q "^$loc UTF-8" /mnt/etc/locale.gen || echo "$loc UTF-8" >> /mnt/etc/locale.gen
+                        chroot /mnt locale-gen >> "$LOG" 2>&1
+                        echo "LANG=\"$loc\"" > /mnt/etc/env.d/03locale
+                        chroot /mnt update-environment >> "$LOG" 2>&1
                     else
                         dialog --msgbox "No storage device as '$drv' Try again" 0 0
                         sleep 1
@@ -426,6 +448,11 @@ if [ "$lang" = "en" ]; then
                         printf '%s:%s\n' "$user" "$up" | chroot /mnt chpasswd || fail "Failed to set the user password."
                         dialog --infobox "Setting keymap" 0 0
                         sed -i "s/^keymap=.*/keymap=\"$lk\"/" /mnt/etc/conf.d/keymaps
+                        dialog --infobox "Setting the system locale" 0 0
+                        grep -q "^$loc UTF-8" /mnt/etc/locale.gen || echo "$loc UTF-8" >> /mnt/etc/locale.gen
+                        chroot /mnt locale-gen >> "$LOG" 2>&1
+                        echo "LANG=\"$loc\"" > /mnt/etc/env.d/03locale
+                        chroot /mnt update-environment >> "$LOG" 2>&1
                     else
                         dialog --msgbox "No storage device as '$root' Try again" 0 0
                         sleep 1
@@ -621,6 +648,11 @@ if [ "$lang" = "en" ]; then
                             printf '%s:%s\n' "$user" "$up" | chroot /mnt chpasswd || fail "Failed to set the user password."
                             dialog --infobox "Setting keymap" 0 0
                             sed -i "s/^keymap=.*/keymap=\"$lk\"/" /mnt/etc/conf.d/keymaps
+                            dialog --infobox "Setting the system locale" 0 0
+                            grep -q "^$loc UTF-8" /mnt/etc/locale.gen || echo "$loc UTF-8" >> /mnt/etc/locale.gen
+                            chroot /mnt locale-gen >> "$LOG" 2>&1
+                            echo "LANG=\"$loc\"" > /mnt/etc/env.d/03locale
+                            chroot /mnt update-environment >> "$LOG" 2>&1
                         else
                             dialog --msgbox "No partition as '$efi'" 0 0
                             sleep 1
@@ -823,6 +855,11 @@ if [ "$lang" = "en" ]; then
                         printf '%s:%s\n' "$user" "$up" | chroot /mnt chpasswd || fail "Failed to set the user password."
                         dialog --infobox "Setting keymap" 0 0
                         sed -i "s/^keymap=.*/keymap=\"$lk\"/" /mnt/etc/conf.d/keymaps
+                        dialog --infobox "Setting the system locale" 0 0
+                        grep -q "^$loc UTF-8" /mnt/etc/locale.gen || echo "$loc UTF-8" >> /mnt/etc/locale.gen
+                        chroot /mnt locale-gen >> "$LOG" 2>&1
+                        echo "LANG=\"$loc\"" > /mnt/etc/env.d/03locale
+                        chroot /mnt update-environment >> "$LOG" 2>&1
                     else
                         dialog --msgbox "No storage device as '$drv' Try again" 0 0
                         sleep 1
@@ -981,6 +1018,11 @@ if [ "$lang" = "en" ]; then
                         printf '%s:%s\n' "$user" "$up" | chroot /mnt chpasswd || fail "Failed to set the user password."
                         dialog --infobox "Setting keymap" 0 0
                         sed -i "s/^keymap=.*/keymap=\"$lk\"/" /mnt/etc/conf.d/keymaps
+                        dialog --infobox "Setting the system locale" 0 0
+                        grep -q "^$loc UTF-8" /mnt/etc/locale.gen || echo "$loc UTF-8" >> /mnt/etc/locale.gen
+                        chroot /mnt locale-gen >> "$LOG" 2>&1
+                        echo "LANG=\"$loc\"" > /mnt/etc/env.d/03locale
+                        chroot /mnt update-environment >> "$LOG" 2>&1
                     else
                         dialog --msgbox "No storage device as '$root' Try again" 0 0
                         sleep 1
@@ -1142,6 +1184,11 @@ if [ "$lang" = "en" ]; then
                         printf '%s:%s\n' "$user" "$up" | chroot /mnt chpasswd || fail "Failed to set the user password."
                         dialog --infobox "Setting keymap" 0 0
                         sed -i "s/^keymap=.*/keymap=\"$lk\"/" /mnt/etc/conf.d/keymaps
+                        dialog --infobox "Setting the system locale" 0 0
+                        grep -q "^$loc UTF-8" /mnt/etc/locale.gen || echo "$loc UTF-8" >> /mnt/etc/locale.gen
+                        chroot /mnt locale-gen >> "$LOG" 2>&1
+                        echo "LANG=\"$loc\"" > /mnt/etc/env.d/03locale
+                        chroot /mnt update-environment >> "$LOG" 2>&1
                         dialog --infobox "Installing bootloader onto system. Please wait, as this may take a minute." 0 0
                         disk=$(lsblk -no pkname /dev/"$root")
                         chroot /mnt grub2-install --target=i386-pc /dev/"$disk" || fail "Failed to install the bootloader."
@@ -1354,12 +1401,12 @@ if [ "$lang" = "tr" ]; then
                         printf '%s:%s\n' "$user" "$up" | chroot /mnt chpasswd || fail "Kullanıcı parolası ayarlanamadı."
                         dialog --infobox "Klavye düzeni ayarlanıyor" 0 0
                         sed -i "s/^keymap=.*/keymap=\"$lk\"/" /mnt/etc/conf.d/keymaps
+                        dialog --infobox "Sistem dili ayarlanıyor" 0 0
+                        grep -q "^$loc UTF-8" /mnt/etc/locale.gen || echo "$loc UTF-8" >> /mnt/etc/locale.gen
+                        chroot /mnt locale-gen >> "$LOG" 2>&1
+                        echo "LANG=\"$loc\"" > /mnt/etc/env.d/03locale
+                        chroot /mnt update-environment >> "$LOG" 2>&1
                         sed -i 's/^consolefont=.*/consolefont="lat5u-16"/' /mnt/etc/conf.d/consolefont
-                        dialog --infobox "Dil ayarlanıyor" 0 0
-                        grep -q '^tr_TR.UTF-8 UTF-8' /mnt/etc/locale.gen || echo 'tr_TR.UTF-8 UTF-8' >> /mnt/etc/locale.gen
-                        chroot /mnt locale-gen
-                        echo 'LANG="tr_TR.UTF-8"' > /mnt/etc/env.d/03locale
-                        chroot /mnt update-environment
                     else
                         dialog --msgbox "'$drv' adında bir depolama aygıtı yok. Tekrar deneyin" 0 0
                         sleep 1
@@ -1519,12 +1566,12 @@ if [ "$lang" = "tr" ]; then
                         printf '%s:%s\n' "$user" "$up" | chroot /mnt chpasswd || fail "Kullanıcı parolası ayarlanamadı."
                         dialog --infobox "Klavye düzeni ayarlanıyor" 0 0
                         sed -i "s/^keymap=.*/keymap=\"$lk\"/" /mnt/etc/conf.d/keymaps
+                        dialog --infobox "Sistem dili ayarlanıyor" 0 0
+                        grep -q "^$loc UTF-8" /mnt/etc/locale.gen || echo "$loc UTF-8" >> /mnt/etc/locale.gen
+                        chroot /mnt locale-gen >> "$LOG" 2>&1
+                        echo "LANG=\"$loc\"" > /mnt/etc/env.d/03locale
+                        chroot /mnt update-environment >> "$LOG" 2>&1
                         sed -i 's/^consolefont=.*/consolefont="lat5u-16"/' /mnt/etc/conf.d/consolefont
-                        dialog --infobox "Dil ayarlanıyor" 0 0
-                        grep -q '^tr_TR.UTF-8 UTF-8' /mnt/etc/locale.gen || echo 'tr_TR.UTF-8 UTF-8' >> /mnt/etc/locale.gen
-                        chroot /mnt locale-gen
-                        echo 'LANG="tr_TR.UTF-8"' > /mnt/etc/env.d/03locale
-                        chroot /mnt update-environment
                     else
                         dialog --msgbox "'$root' adında bir depolama aygıtı yok. Tekrar deneyin" 0 0
                         sleep 1
@@ -1720,12 +1767,12 @@ if [ "$lang" = "tr" ]; then
                             printf '%s:%s\n' "$user" "$up" | chroot /mnt chpasswd || fail "Kullanıcı parolası ayarlanamadı."
                             dialog --infobox "Klavye düzeni ayarlanıyor" 0 0
                             sed -i "s/^keymap=.*/keymap=\"$lk\"/" /mnt/etc/conf.d/keymaps
+                            dialog --infobox "Sistem dili ayarlanıyor" 0 0
+                            grep -q "^$loc UTF-8" /mnt/etc/locale.gen || echo "$loc UTF-8" >> /mnt/etc/locale.gen
+                            chroot /mnt locale-gen >> "$LOG" 2>&1
+                            echo "LANG=\"$loc\"" > /mnt/etc/env.d/03locale
+                            chroot /mnt update-environment >> "$LOG" 2>&1
                             sed -i 's/^consolefont=.*/consolefont="lat5u-16"/' /mnt/etc/conf.d/consolefont
-                            dialog --infobox "Dil ayarlanıyor" 0 0
-                            grep -q '^tr_TR.UTF-8 UTF-8' /mnt/etc/locale.gen || echo 'tr_TR.UTF-8 UTF-8' >> /mnt/etc/locale.gen
-                            chroot /mnt locale-gen
-                            echo 'LANG="tr_TR.UTF-8"' > /mnt/etc/env.d/03locale
-                            chroot /mnt update-environment
                         else
                             dialog --msgbox "'$efi' adında bir bölüm yok" 0 0
                             sleep 1
@@ -1928,12 +1975,12 @@ if [ "$lang" = "tr" ]; then
                         printf '%s:%s\n' "$user" "$up" | chroot /mnt chpasswd || fail "Kullanıcı parolası ayarlanamadı."
                         dialog --infobox "Klavye düzeni ayarlanıyor" 0 0
                         sed -i "s/^keymap=.*/keymap=\"$lk\"/" /mnt/etc/conf.d/keymaps
+                        dialog --infobox "Sistem dili ayarlanıyor" 0 0
+                        grep -q "^$loc UTF-8" /mnt/etc/locale.gen || echo "$loc UTF-8" >> /mnt/etc/locale.gen
+                        chroot /mnt locale-gen >> "$LOG" 2>&1
+                        echo "LANG=\"$loc\"" > /mnt/etc/env.d/03locale
+                        chroot /mnt update-environment >> "$LOG" 2>&1
                         sed -i 's/^consolefont=.*/consolefont="lat5u-16"/' /mnt/etc/conf.d/consolefont
-                        dialog --infobox "Dil ayarlanıyor" 0 0
-                        grep -q '^tr_TR.UTF-8 UTF-8' /mnt/etc/locale.gen || echo 'tr_TR.UTF-8 UTF-8' >> /mnt/etc/locale.gen
-                        chroot /mnt locale-gen
-                        echo 'LANG="tr_TR.UTF-8"' > /mnt/etc/env.d/03locale
-                        chroot /mnt update-environment
                     else
                         dialog --msgbox "'$drv' adında bir depolama aygıtı yok. Tekrar deneyin" 0 0
                         sleep 1
@@ -2092,12 +2139,12 @@ if [ "$lang" = "tr" ]; then
                         printf '%s:%s\n' "$user" "$up" | chroot /mnt chpasswd || fail "Kullanıcı parolası ayarlanamadı."
                         dialog --infobox "Klavye düzeni ayarlanıyor" 0 0
                         sed -i "s/^keymap=.*/keymap=\"$lk\"/" /mnt/etc/conf.d/keymaps
+                        dialog --infobox "Sistem dili ayarlanıyor" 0 0
+                        grep -q "^$loc UTF-8" /mnt/etc/locale.gen || echo "$loc UTF-8" >> /mnt/etc/locale.gen
+                        chroot /mnt locale-gen >> "$LOG" 2>&1
+                        echo "LANG=\"$loc\"" > /mnt/etc/env.d/03locale
+                        chroot /mnt update-environment >> "$LOG" 2>&1
                         sed -i 's/^consolefont=.*/consolefont="lat5u-16"/' /mnt/etc/conf.d/consolefont
-                        dialog --infobox "Dil ayarlanıyor" 0 0
-                        grep -q '^tr_TR.UTF-8 UTF-8' /mnt/etc/locale.gen || echo 'tr_TR.UTF-8 UTF-8' >> /mnt/etc/locale.gen
-                        chroot /mnt locale-gen
-                        echo 'LANG="tr_TR.UTF-8"' > /mnt/etc/env.d/03locale
-                        chroot /mnt update-environment
                     else
                         dialog --msgbox "'$root' adında bir depolama aygıtı yok. Tekrar deneyin" 0 0
                         sleep 1
@@ -2259,17 +2306,17 @@ if [ "$lang" = "tr" ]; then
                         printf '%s:%s\n' "$user" "$up" | chroot /mnt chpasswd || fail "Kullanıcı parolası ayarlanamadı."
                         dialog --infobox "Klavye düzeni ayarlanıyor" 0 0
                         sed -i "s/^keymap=.*/keymap=\"$lk\"/" /mnt/etc/conf.d/keymaps
+                        dialog --infobox "Sistem dili ayarlanıyor" 0 0
+                        grep -q "^$loc UTF-8" /mnt/etc/locale.gen || echo "$loc UTF-8" >> /mnt/etc/locale.gen
+                        chroot /mnt locale-gen >> "$LOG" 2>&1
+                        echo "LANG=\"$loc\"" > /mnt/etc/env.d/03locale
+                        chroot /mnt update-environment >> "$LOG" 2>&1
                         sed -i 's/^consolefont=.*/consolefont="lat5u-16"/' /mnt/etc/conf.d/consolefont
                         dialog --infobox "Önyükleyici sisteme kuruluyor. Lütfen bekleyin, bu işlem bir dakika sürebilir." 0 0
                         disk=$(lsblk -no pkname /dev/"$root")
                         chroot /mnt grub2-install --target=i386-pc /dev/"$disk" || fail "Önyükleyici kurulamadı."
                         echo "GRUB_DISABLE_OS_PROBER=false" >> /mnt/etc/default/grub
                         chroot /mnt grub2-mkconfig -o /boot/grub2/grub.cfg || fail "Önyükleyici yapılandırılamadı."
-                        dialog --infobox "Dil ayarlanıyor" 0 0
-                        grep -q '^tr_TR.UTF-8 UTF-8' /mnt/etc/locale.gen || echo 'tr_TR.UTF-8 UTF-8' >> /mnt/etc/locale.gen
-                        chroot /mnt locale-gen
-                        echo 'LANG="tr_TR.UTF-8"' > /mnt/etc/env.d/03locale
-                        chroot /mnt update-environment
                         if [ -f /mnt/etc/init.d/lightdm ]; then
                             chroot /mnt rc-update add lightdm default || fail "Oturum yöneticisi etkinleştirilemedi."
                         fi
