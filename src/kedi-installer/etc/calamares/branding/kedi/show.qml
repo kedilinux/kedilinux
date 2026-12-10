@@ -31,11 +31,119 @@ Presentation
     }
     
     Slide {
+	Image {
+            source: "slide-1-desktop.png"
+            anchors.centerIn: parent
+            fillMode: Image.PreserveAspectFit
+            width: 600
+    	}
         Text {
             anchors.centerIn: parent
             text: "Welcome to Kedi GNU/Linux.<br/>"+
-                  "Kedi GNU/Linux is an OpenRC fork of Pisi Linux<br/>"+
-                  "for a simple, fast PID 1."
+                  "Kedi GNU/Linux brings the OpenRC experience to Pisi Linux<br/>"+
+                  "for a simple, reliable PID 1."
+            wrapMode: Text.WordWrap
+            width: 600
+            horizontalAlignment: Text.Center
+        }
+    }
+
+    Slide {
+        Image {
+            source: "slide-1-desktop.png"
+            anchors.centerIn: parent
+            fillMode: Image.PreserveAspectFit
+            width: 600
+        }
+        Text {
+            anchors.centerIn: parent
+            text: "Kedi GNU/Linux'a hoş geldiniz.<br/>"+
+                  "Kedi GNU/Linux, OpenRC'yi Pisi Linux'a getiriyor<br/>"+
+                  "basit ve güvenilir bir PID 1 için"
+            wrapMode: Text.WordWrap
+            width: 600
+            horizontalAlignment: Text.Center
+        }
+    }
+
+    Slide {
+        Image {
+            source: "slide-2-menu.png"
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.top: parent.top
+            anchors.topMargin: 10
+            fillMode: Image.PreserveAspectFit
+            width: 560
+        }
+        Text {
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 20
+            text: "Everything in one menu.<br/>"+
+                  "Press the Super key to open it."
+            wrapMode: Text.WordWrap
+            width: 600
+            horizontalAlignment: Text.Center
+        }
+    }
+
+    Slide {
+        Image {
+            source: "slide-2-menu.png"
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.top: parent.top
+            anchors.topMargin: 10
+            fillMode: Image.PreserveAspectFit
+            width: 560
+        }
+        Text {
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 20
+            text: "Her şey tek menüde.<br/>"+
+                  "Açmak için Super tuşuna basın."
+            wrapMode: Text.WordWrap
+            width: 600
+            horizontalAlignment: Text.Center
+        }
+    }
+
+    Slide {
+        Image {
+            source: "slide-3-terminal.png"
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.top: parent.top
+            anchors.topMargin: 10
+            fillMode: Image.PreserveAspectFit
+            width: 560
+        }
+        Text {
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 20
+            text: "Services are plain shell scripts.<br/>"+
+                  "Open them, read them, change them."
+            wrapMode: Text.WordWrap
+            width: 600
+            horizontalAlignment: Text.Center
+        }
+    }
+
+    Slide {
+        Image {
+            source: "slide-3-terminal.png"
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.top: parent.top
+            anchors.topMargin: 10
+            fillMode: Image.PreserveAspectFit
+            width: 560
+        }
+        Text {
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 20
+            text: "Servisler düz kabuk betikleridir.<br/>"+
+                  "Açın, okuyun, değiştirin."
             wrapMode: Text.WordWrap
             width: 600
             horizontalAlignment: Text.Center
@@ -45,9 +153,43 @@ Presentation
     Slide {
         Text {
             anchors.centerIn: parent
-            text: "Kedi GNU/Linux'a hoş geldiniz.<br/>"+
-                  "Kedi GNU/Linux, basit ve hızlı bir PID 1 için<br/>"+
-                  "OpenRC kullanan bir Pisi GNU/Linux çatalıdır."
+            text: "Pisi's full package set.<br/>"+
+                  "Over 6,500 packages, signed and mirrored by Kedi."
+            wrapMode: Text.WordWrap
+            width: 600
+            horizontalAlignment: Text.Center
+        }
+    }
+
+    Slide {
+        Text {
+            anchors.centerIn: parent
+            text: "Pisi'nin tüm paket havuzu.<br/>"+
+                  "6.500'den fazla paket, Kedi tarafından imzalanmış ve yansıtılmış."
+            wrapMode: Text.WordWrap
+            width: 600
+            horizontalAlignment: Text.Center
+        }
+    }
+
+    Slide {
+        Text {
+            anchors.centerIn: parent
+            text: "Kedi is a young project, built in the open.<br/>"+
+                  "Found a problem? Tell us on GitHub:<br/>"+
+                  "github.com/kedilinux/kedilinux"
+            wrapMode: Text.WordWrap
+            width: 600
+            horizontalAlignment: Text.Center
+        }
+    }
+
+    Slide {
+        Text {
+            anchors.centerIn: parent
+            text: "Kedi genç bir projedir ve açık geliştirilir.<br/>"+
+                  "Bir sorun mu buldunuz? GitHub'da bildirin:<br/>"+
+                  "github.com/kedilinux/kedilinux"
             wrapMode: Text.WordWrap
             width: 600
             horizontalAlignment: Text.Center
