@@ -6,14 +6,14 @@ if [ ! -f "$vconf" ]; then
     mkdir -p "${vconf%/*}"
     printf '[StatusIcon]\nlmb_slider=true\nmmb_mute=true\nonclick=lxterminal -e alsamixer\n' > "$vconf"
 fi
-# lxterminal: a slightly larger default font (11 instead of 10).
+# lxterminal: a larger default font (12 instead of 10).
 # Without a user config lxterminal starts from its system file; copy that once
 # with the larger font so all its other defaults stay the same.
 lsys=/usr/share/lxterminal/lxterminal.conf
 lconf="${XDG_CONFIG_HOME:-$HOME/.config}/lxterminal/lxterminal.conf"
 if [ ! -f "$lconf" ] && [ -f "$lsys" ]; then
     mkdir -p "${lconf%/*}"
-    sed 's/^fontname=\(.*\) [0-9][0-9]*$/fontname=\1 11/' "$lsys" > "$lconf"
+    sed 's/^fontname=\(.*\) [0-9][0-9]*$/fontname=\1 12/' "$lsys" > "$lconf"
 fi
 volumeicon &
 env GTK_THEME=Kedi-dark iwd-applet-xembed &
