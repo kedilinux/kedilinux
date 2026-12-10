@@ -1,0 +1,15 @@
+--- a/pisi/api.py
++++ b/pisi/api.py
+@@ -853,6 +853,12 @@
+             else:
+                 return False
+ 
++        # The index was parsed only to download and verify it; drop the DOM
++        # now so check_distribution() and the cache rebuild don't hold a
++        # second full copy of it in memory at the same time.
++        if hasattr(index, 'doc'):
++            index.unlink()
++
+         pisi.db.historydb.HistoryDB().update_repo(repo, repouri, "update")
+         repodb.check_distribution(repo)
+ 
