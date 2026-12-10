@@ -15,5 +15,20 @@ if [ ! -f "$lconf" ] && [ -f "$lsys" ]; then
     mkdir -p "${lconf%/*}"
     sed 's/^fontname=\(.*\) [0-9][0-9]*$/fontname=\1 12/' "$lsys" > "$lconf"
 fi
+# PipeWire sound server, only if installed and not already running.
+# IceWM doesn't run XDG autostart entries, so start it here, before volumeicon,
+# and wait for each socket so the helpers and the volume icon find it ready.
+rt="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+if command -v pipewire >/dev/null 2>&1 && ! pidof pipewire >/dev/null 2>&1; then
+    pipewire &
+    i=0
+    while [ ! -S "$rt/pipewire-0" ] && [ $i -lt 50 ]; do sleep 0.1; i=$((i+1)); done
+    command -v wireplumber >/dev/null 2>&1 && wireplumber &
+    if command -v pipewire-pulse >/dev/null 2>&1; then
+        pipewire-pulse &
+        i=0
+        while [ ! -S "$rt/pulse/native" ] && [ $i -lt 50 ]; do sleep 0.1; i=$((i+1)); done
+    fi
+fi
 volumeicon &
 env GTK_THEME=Kedi-dark iwd-applet-xembed &
