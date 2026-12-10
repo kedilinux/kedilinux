@@ -5,6 +5,11 @@ vconf="${XDG_CONFIG_HOME:-$HOME/.config}/volumeicon/volumeicon"
 if [ ! -f "$vconf" ]; then
     mkdir -p "${vconf%/*}"
     printf '[StatusIcon]\nlmb_slider=true\nmmb_mute=true\nonclick=lxterminal -e alsamixer\n' > "$vconf"
+    # With PipeWire installed, control PipeWire's volume through its ALSA device "pipewire".
+    # (Without PipeWire that device doesn't exist, so keep volumeicon's default card.)
+    if command -v pipewire >/dev/null 2>&1; then
+        printf '[Alsa]\ncard=pipewire\n' >> "$vconf"
+    fi
 fi
 # lxterminal: a larger default font (12 instead of 10).
 # Without a user config lxterminal starts from its system file; copy that once
