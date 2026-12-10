@@ -161,7 +161,7 @@ if [ "$lang" = "en" ]; then
                 fi
             fi
             if [ "$aparted" = "n" ]; then
-                dialog --msgbox "Automatic partitioning failed. Run this installer again with 'Manual partitioning', with kedi-install" 0 0
+                dialog --msgbox "Automatic partitioning failed. Run the command: kedi-install, and choose 'Manual partitioning'" 0 0
                 sleep 5
                 exit 1
             fi
@@ -734,7 +734,7 @@ if [ "$lang" = "en" ]; then
                 fi
             fi
             if [ "$aparted" = "n" ]; then
-                dialog --msgbox "Automatic partitioning failed. Run this installer again with 'Manual partitioning', with kedi-install" 0 0
+                dialog --msgbox "Automatic partitioning failed. Run the command: kedi-install, and choose 'Manual partitioning'" 0 0
                 sleep 5
                 exit 1
             fi
@@ -1278,7 +1278,7 @@ if [ "$lang" = "tr" ]; then
                 fi
             fi
             if [ "$aparted" = "n" ]; then
-                dialog --msgbox "Otomatik bölümlendirme başarısız oldu. Kurulum programını (kedi-install) yeniden çalıştırın ve 'Elle bölümlendirme' seçeneğini seçin" 0 0
+                dialog --msgbox "Otomatik bölümlendirme başarısız oldu. Şu komutu çalıştırın: kedi-install, ve 'Elle bölümlendirme' seçeneğini seçin" 0 0
                 sleep 5
                 exit 1
             fi
@@ -1854,7 +1854,7 @@ if [ "$lang" = "tr" ]; then
                 fi
             fi
             if [ "$aparted" = "n" ]; then
-                dialog --msgbox "Otomatik bölümlendirme başarısız oldu. Kurulum programını (kedi-install) yeniden çalıştırın ve 'Elle bölümlendirme' seçeneğini seçin" 0 0
+                dialog --msgbox "Otomatik bölümlendirme başarısız oldu. Şu komutu çalıştırın: kedi-install, ve 'Elle bölümlendirme' seçeneğini seçin" 0 0
                 sleep 5
                 exit 1
             fi

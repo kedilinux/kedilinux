@@ -12,7 +12,7 @@
         <IsA>app:console</IsA>
         <Summary>TUI installer for Kedi GNU/Linux</Summary>
         <Description>TUI Void Linux-style installation script for Kedi GNU/Linux IceWM</Description>
-        <Archive sha1sum="ab487a5a5f6c48ccfeb6904774bee8529ff8046a" type="binary">https://repo.kedilinux.org/src/kedi-install</Archive>
+        <Archive sha1sum="c9a5093aa6838543df631cdb4b13c7c1206fb0e9" type="binary">https://repo.kedilinux.org/src/kedi-install</Archive>
     </Source>
     <Package>
         <Name>kedi-installer-tui</Name>
@@ -24,6 +24,13 @@
         </Files>
     </Package>
     <History>
+        <Update release="8">
+            <Date>2026-12-10</Date>
+            <Version>8</Version>
+            <Comment>Update TUI Installer</Comment>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Update>
         <Update release="7">
             <Date>2026-12-10</Date>
             <Version>7</Version>
