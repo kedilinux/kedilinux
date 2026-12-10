@@ -27,7 +27,7 @@ packages = [
     "usbutils", "util-linux", "v86d", "which", "wireless-tools", "xz", "zip", "zlib",
     "zstd", "kernel", "mkinitcpio", "grub2", "openrc", "kedi-base", "kedi-keyring", "udev-openrc",
     "kmod-openrc", "dhcpcd-openrc", "dbus-openrc", "syslogd-openrc", "crond-openrc",
-    "envupdate", "tmpfiles", "iw", "kedilinux-grub-theme",
+    "envupdate", "tmpfiles", "iw", "kedilinux-grub-theme", "ntfs-3g",
     "dosfstools", "efibootmgr", "nano", "iwd", "iwd-openrc", "brightnessctl",
     "iproute2",
     "dialog",
