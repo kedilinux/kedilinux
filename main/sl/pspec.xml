@@ -1,0 +1,35 @@
+<?xml version="1.0" ?>
+<!DOCTYPE PISI SYSTEM "https://www.pisilinux.org/projeler/pisi/pisi-spec.dtd">
+<PISI>
+    <Source>
+        <Name>sl</Name>
+        <Homepage>https://github.com/OpenRC/openrc</Homepage>
+        <Packager>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Packager>
+        <License>as-is</License>
+        <IsA>app:console</IsA>
+        <Summary>SL: Cure your bad habit of mistyping</Summary>
+        <Description>SL (Steam Locomotive) runs across your terminal when you type "sl" as you meant to type "ls". It's just a joke command, and not useful at all.</Description>
+        <Archive sha1sum="8ea1ed978ed6738d6c510eceb329cb43616afb91" type="targz">https://github.com/mtoyoda/sl/archive/refs/tags/5.02.tar.gz</Archive>
+        <BuildDependencies>
+            <Dependency>make</Dependency>
+        </BuildDependencies>
+    </Source>
+    <Package>
+        <Name>sl</Name>
+        <Files>
+            <Path fileType="executable">/usr/bin</Path>
+        </Files>
+    </Package>
+    <History>
+        <Update release="1">
+            <Date>2026-12-10</Date>
+            <Version>5.02</Version>
+            <Comment>First release</Comment>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Update>
+    </History>
+</PISI>
