@@ -36,7 +36,47 @@ packages = [
     "iwd", "iwd-openrc", "dhcpcd-openrc", "lightdm", "lightdm-gtk-greeter", "lightdm-openrc",
     "kedilinux-lightdm-theme", "kedilinux-grub-theme", "lxqt-sudo", "lxqt-about", "lxqt-admin",
     "qps", "qlipper", "icon-theme-hicolor", "iwd-applet", "alsa-utils", "screengrab",
-    "iproute2"
+    "iproute2", "chrony", "chrony-openrc",
+    "glibc-locales-aa", "glibc-locales-af", "glibc-locales-am", "glibc-locales-an",
+    "glibc-locales-ar", "glibc-locales-as", "glibc-locales-ast", "glibc-locales-az",
+    "glibc-locales-be", "glibc-locales-bem", "glibc-locales-ber", "glibc-locales-bg",
+    "glibc-locales-bho", "glibc-locales-bn", "glibc-locales-bo", "glibc-locales-br",
+    "glibc-locales-brx", "glibc-locales-bs", "glibc-locales-byn", "glibc-locales-ca",
+    "glibc-locales-crh", "glibc-locales-cs", "glibc-locales-csb", "glibc-locales-cv",
+    "glibc-locales-cy", "glibc-locales-da", "glibc-locales-de", "glibc-locales-dv",
+    "glibc-locales-dz", "glibc-locales-el", "glibc-locales-en", "glibc-locales-eo",
+    "glibc-locales-es", "glibc-locales-et", "glibc-locales-eu", "glibc-locales-fa",
+    "glibc-locales-ff", "glibc-locales-fi", "glibc-locales-fil", "glibc-locales-fo",
+    "glibc-locales-fr", "glibc-locales-fur", "glibc-locales-fy", "glibc-locales-ga",
+    "glibc-locales-gd", "glibc-locales-gez", "glibc-locales-gl", "glibc-locales-gu",
+    "glibc-locales-gv", "glibc-locales-ha", "glibc-locales-he", "glibc-locales-hi",
+    "glibc-locales-hne", "glibc-locales-hr", "glibc-locales-hsb", "glibc-locales-ht",
+    "glibc-locales-hu", "glibc-locales-hy", "glibc-locales-ia", "glibc-locales-id",
+    "glibc-locales-ig", "glibc-locales-ik", "glibc-locales-is", "glibc-locales-it",
+    "glibc-locales-iu", "glibc-locales-iw", "glibc-locales-ja", "glibc-locales-ka",
+    "glibc-locales-kk", "glibc-locales-kl", "glibc-locales-km", "glibc-locales-kn",
+    "glibc-locales-ko", "glibc-locales-kok", "glibc-locales-ks", "glibc-locales-ku",
+    "glibc-locales-kw", "glibc-locales-ky", "glibc-locales-lb", "glibc-locales-lg",
+    "glibc-locales-li", "glibc-locales-lo", "glibc-locales-lt", "glibc-locales-lv",
+    "glibc-locales-mag", "glibc-locales-mai", "glibc-locales-mg", "glibc-locales-mhr",
+    "glibc-locales-mi", "glibc-locales-mk", "glibc-locales-ml", "glibc-locales-mn",
+    "glibc-locales-mr", "glibc-locales-ms", "glibc-locales-mt", "glibc-locales-my",
+    "glibc-locales-nan", "glibc-locales-nb", "glibc-locales-nds", "glibc-locales-ne",
+    "glibc-locales-nl", "glibc-locales-nn", "glibc-locales-nr", "glibc-locales-nso",
+    "glibc-locales-oc", "glibc-locales-om", "glibc-locales-or", "glibc-locales-os",
+    "glibc-locales-pa", "glibc-locales-pap", "glibc-locales-pl", "glibc-locales-ps",
+    "glibc-locales-pt", "glibc-locales-ro", "glibc-locales-ru", "glibc-locales-rw",
+    "glibc-locales-sa", "glibc-locales-sc", "glibc-locales-sd", "glibc-locales-se",
+    "glibc-locales-shs", "glibc-locales-si", "glibc-locales-sid", "glibc-locales-sk",
+    "glibc-locales-sl", "glibc-locales-so", "glibc-locales-sq", "glibc-locales-sr",
+    "glibc-locales-ss", "glibc-locales-st", "glibc-locales-sv", "glibc-locales-sw",
+    "glibc-locales-ta", "glibc-locales-te", "glibc-locales-tg", "glibc-locales-th",
+    "glibc-locales-ti", "glibc-locales-tig", "glibc-locales-tk", "glibc-locales-tl",
+    "glibc-locales-tn", "glibc-locales-ts", "glibc-locales-tt", "glibc-locales-ug",
+    "glibc-locales-uk", "glibc-locales-unm", "glibc-locales-ur", "glibc-locales-uz",
+    "glibc-locales-ve", "glibc-locales-vi", "glibc-locales-wa", "glibc-locales-wae",
+    "glibc-locales-wal", "glibc-locales-wo", "glibc-locales-xh", "glibc-locales-yi",
+    "glibc-locales-yo", "glibc-locales-yue", "glibc-locales-zh", "glibc-locales-zu"
 ]
 
 excluded_packages = []
@@ -76,7 +116,7 @@ done
 for s in procfs root localmount fsck swap hostname hostname-hosts osclock modules sysctl bootmisc loopback consolefont keymaps save-keymaps termencoding save-termencoding seedrng tmpfiles-setup syslogd envupdate elogind; do
     rc-update add "$s" boot
 done
-for s in dbus dhcpcd iwd crond local agetty.tty1 agetty.tty2; do
+for s in dbus dhcpcd iwd crond chrony local agetty.tty1 agetty.tty2; do
     rc-update add "$s" default
 done
 for s in killprocs mount-ro savecache; do
