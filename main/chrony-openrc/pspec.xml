@@ -1,0 +1,40 @@
+<?xml version="1.0" ?>
+<!DOCTYPE PISI SYSTEM "https://www.pisilinux.org/projeler/pisi/pisi-spec.dtd">
+<PISI>
+    <Source>
+        <Name>chrony-openrc</Name>
+        <Homepage>https://chrony-project.org</Homepage>
+        <Packager>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Packager>
+        <License>GPLv2</License>
+        <IsA>service</IsA>
+        <Summary>Kedi Linux init.d script for OpenRC for chrony</Summary>
+        <Description>Init.d script required to launch the chrony Network Time Protocol for OpenRC</Description>
+        <Archive sha1sum="fd2db28829473f577ad59e031ccb5a1f351c8b99" type="binary">https://repo.kedilinux.org/init.d/chrony</Archive>
+    </Source>
+    <Package>
+        <Name>chrony-openrc</Name>
+        <RuntimeDependencies>
+            <Dependency>chrony</Dependency>
+            <Dependency>openrc</Dependency>
+        </RuntimeDependencies>
+        <Files>
+            <Path fileType="config">/etc/init.d</Path>
+            <Path fileType="config">/etc/conf.d</Path>
+        </Files>
+        <AdditionalFiles>
+            <AdditionalFile owner="root" permission="0644" target="/etc/conf.d/chrony">chrony</AdditionalFile>
+        </AdditionalFiles>
+    </Package>
+    <History>
+        <Update release="1">
+            <Date>2026-12-12</Date>
+            <Version>4.9</Version>
+            <Comment>First release, for Kedi Linux</Comment>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Update>
+    </History>
+</PISI>
