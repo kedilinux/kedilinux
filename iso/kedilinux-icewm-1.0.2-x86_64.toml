@@ -29,7 +29,7 @@ packages = [
     "kmod-openrc", "dhcpcd-openrc", "dbus-openrc", "syslogd-openrc", "crond-openrc",
     "envupdate", "tmpfiles", "iw", "kedilinux-grub-theme",
     "dosfstools", "efibootmgr", "nano", "iwd", "iwd-openrc", "brightnessctl",
-    "iproute2", "htop",
+    "iproute2", "htop", "pcmanfm",
     "dialog",
     "kedi-installer-tui", "os-prober", "ntfs-3g", "sudo",
     "xorg-server", "xkeyboard-config", "xorg-input-libinput", "xorg-font", "dejavu-fonts", "xterm",
