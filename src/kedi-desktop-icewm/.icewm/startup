@@ -13,7 +13,9 @@ if [ ! -f "$lconf" ] && [ -f "$lsys" ]; then
     mkdir -p "${lconf%/*}"
     sed 's/^fontname=\(.*\) [0-9][0-9]*$/fontname=\1 12/' "$lsys" > "$lconf"
 fi
-env GTK_THEME=Kedi-dark iwd-applet-xembed &
+# Wi-Fi tray applet. Started a moment later: launched at the very start of the session it can dock
+# before IceWM's tray is ready and then stays a black box until it is restarted.
+( sleep 2; env GTK_THEME=Kedi-dark iwd-applet-xembed ) &
 rt="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 if command -v pipewire >/dev/null 2>&1 && [ ! -S "$rt/pipewire-0" ]; then
     u=$(id -u)

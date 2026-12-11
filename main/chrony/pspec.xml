@@ -26,6 +26,7 @@
             <Dependency>libcap</Dependency>
             <Dependency>libseccomp</Dependency>
             <Dependency>libedit</Dependency>
+            <Dependency>tmpfiles</Dependency>
         </RuntimeDependencies>
         <Files>
             <Path fileType="executable">/usr/bin</Path>
@@ -45,7 +46,7 @@
         <Update release="2">
             <Date>2026-12-12</Date>
             <Version>4.9</Version>
-            <Comment>Create /var/lib/chrony owned by ntp with tmpfiles, so chronyd can save its drift file</Comment>
+            <Comment>Create /var/lib/chrony owned by ntp with tmpfiles (new tmpfiles dependency), so chronyd can save its drift file</Comment>
             <Name>Lemi Sander</Name>
             <Email>kedilinux@tuta.com</Email>
         </Update>

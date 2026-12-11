@@ -13,7 +13,7 @@ TaskBarShowTray=1
 TaskBarShowCPUStatus=1
 TaskBarShowMEMStatus=1
 TaskBarShowNetStatus=1
-TaskBarShowMailboxStatus=1
+TaskBarShowMailboxStatus=0
 TaskBarShowClock=1
 TaskBarClockLeds=0
 TerminalCommand="lxterminal --geometry=120x35"
