@@ -1,0 +1,51 @@
+<?xml version="1.0" ?>
+<!DOCTYPE PISI SYSTEM "https://www.pisilinux.org/projeler/pisi/pisi-spec.dtd">
+<PISI>
+    <Source>
+        <Name>chrony</Name>
+        <Homepage>https://chrony-project.org</Homepage>
+        <Packager>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Packager>
+        <License>GPLv2+</License>
+        <IsA>app:console</IsA>
+        <IsA>service</IsA>
+        <Summary>chrony is a versatile implementation of the Network Time Protocol</Summary>
+        <Description>chrony is a versatile implementation of the Network Time Protocol (NTP). It can synchronise the system clock with NTP servers, reference clocks (e.g. GPS receiver), and manual input using wristwatch and keyboard</Description>
+        <Archive sha1sum="a4a92a2dfacfc05406433065db5bde07452a244b" type="targz">https://chrony-project.org/releases/chrony-4.9.tar.gz</Archive>
+        <BuildDependencies>
+            <Dependency>libcap-devel</Dependency>
+            <Dependency>libedit-devel</Dependency>
+            <Dependency>libseccomp-devel</Dependency>
+        </BuildDependencies>
+    </Source>
+    <Package>
+        <Name>chrony</Name>
+        <RuntimeDependencies>
+            <Dependency>libcap</Dependency>
+            <Dependency>libseccomp</Dependency>
+            <Dependency>libedit</Dependency>
+        </RuntimeDependencies>
+        <Files>
+            <Path fileType="executable">/usr/bin</Path>
+            <Path fileType="executable">/usr/sbin</Path>
+            <Path fileType="config">/etc/chrony</Path>
+            <Path fileType="data">/var/lib/chrony</Path>
+            <Path fileType="doc">/usr/share/doc</Path>
+            <Path fileType="man">/usr/share/man</Path>
+        </Files>
+        <AdditionalFiles>
+            <AdditionalFile owner="root" permission="0644" target="/etc/chrony/chrony.conf">chrony.conf</AdditionalFile>
+        </AdditionalFiles>
+    </Package>
+    <History>
+        <Update release="1">
+            <Date>2026-12-12</Date>
+            <Version>4.9</Version>
+            <Comment>First release, for Kedi Linux</Comment>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Update>
+    </History>
+</PISI>
