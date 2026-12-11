@@ -30,7 +30,7 @@ packages = [
     "envupdate", "tmpfiles", "iw", "kedilinux-grub-theme",
     "dosfstools", "efibootmgr", "nano", "iwd", "iwd-openrc", "brightnessctl",
     "iproute2", "htop", "pcmanfm",
-    "dialog",
+    "dialog", "chrony", "chrony-openrc",
     "kedi-installer-tui", "os-prober", "ntfs-3g", "sudo",
     "xorg-server", "xkeyboard-config", "xorg-input-libinput", "xorg-font", "dejavu-fonts", "xterm",
     "elogind", "elogind-openrc", "lightdm", "lightdm-gtk-greeter", "lightdm-openrc",
@@ -116,7 +116,7 @@ done
 for s in procfs root localmount fsck swap hostname hostname-hosts osclock modules sysctl bootmisc loopback consolefont keymaps save-keymaps termencoding save-termencoding seedrng tmpfiles-setup syslogd envupdate elogind; do
     rc-update add "$s" boot
 done
-for s in dbus dhcpcd crond iwd local agetty.tty1 agetty.tty2; do
+for s in dbus dhcpcd crond chrony iwd local agetty.tty1 agetty.tty2; do
     rc-update add "$s" default
 done
 for s in killprocs mount-ro savecache; do
