@@ -124,9 +124,29 @@ for s in killprocs mount-ro savecache; do
 done
 sed -i -e 's/^greeter-session=.*/greeter-session=lightdm-gtk-greeter/' -e 's/^#\?user-session=.*/user-session=icewm-session/' -e 's/^autologin-user=/#autologin-user=/' /etc/lightdm/lightdm.conf
 update-mime-database /usr/share/mime
+# Firefox: drop the Pisi Linux bookmarks (the last three sections of Pisi's distribution.ini).
+if [ -f /usr/lib/firefox/distribution/distribution.ini ]; then
+    sed -i '/^\[BookmarksToolbar\]/,$d' /usr/lib/firefox/distribution/distribution.ini
+fi
+# Make the file manager the default for folders (Firefox's "Show in folder" goes through xdg-open).
+install -d /etc/xdg
+cat > /etc/xdg/mimeapps.list <<'EOF'
+[Default Applications]
+inode/directory=pcmanfm.desktop
+EOF
+if command -v update-desktop-database >/dev/null 2>&1; then
+    update-desktop-database /usr/share/applications
+fi
 gdk-pixbuf-query-loaders --update-cache
 for d in hicolor Papirus Papirus-Dark Papirus-Light; do
     [ -d /usr/share/icons/$d ] && gtk-update-icon-cache -q -f /usr/share/icons/$d
+done
+# Hide menu entries that come in as dependencies (libxfce4ui via mousepad, and glade) and are not wanted on this desktop.
+for f in /usr/share/applications/xfce4-about.desktop /usr/share/applications/org.gnome.Glade.desktop; do
+    if [ -f "$f" ]; then
+        sed -i '/^NoDisplay=/d' "$f"
+        sed -i '0,/^\[Desktop Entry\]/s//[Desktop Entry]\nNoDisplay=true/' "$f"
+    fi
 done
 cat >> /root/.bash_profile <<'EOF'
 # Live ISO only: start the installer on the first console. Harmless on an installed system.
