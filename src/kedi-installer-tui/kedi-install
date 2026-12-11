@@ -61,6 +61,15 @@ cleanup () {
 }
 trap 'cleanup' EXIT
 
+# Last screen: offer to reboot into the new system
+finish() {
+    if [ "$lang" = "tr" ]; then
+        dialog --yes-label "Şimdi yeniden başlat" --no-label "Kabukta kal" --yesno "Kurulum tamamlandı. Şimdi yeniden başlatmak ister misiniz? Bilgisayar yeniden başlarken kurulum ortamını çıkarın." 0 0 && reboot
+    else
+        dialog --yes-label "Reboot now" --no-label "Stay in the shell" --yesno "Installation finished. Do you want to reboot now? Remove the installation medium as the computer restarts." 0 0 && reboot
+    fi
+}
+
 live=$(findmnt -no SOURCE /run/pisilive/medium 2>/dev/null)
 live=${live#/dev/}
 livedisk=$(lsblk -dno PKNAME /dev/"$live" 2>/dev/null)
@@ -303,7 +312,7 @@ if [ "$lang" = "en" ]; then
                     fi
                     swapoff /mnt/swapfile 2>/dev/null
                     umount -R /mnt
-                    dialog --msgbox "Installation finished. You can reboot into your Kedi GNU/Linux system now. (reboot)" 0 0
+                    finish
             fi
         fi
         if [ "$grub" = 1 ]; then
@@ -465,7 +474,7 @@ if [ "$lang" = "en" ]; then
                     swapoff /mnt/swapfile 2>/dev/null
                     umount -R /mnt
                     sleep 0.5
-                    dialog --msgbox "Installation finished. You can now reboot to your new Kedi Linux system." 0 0
+                    finish
                 else
                     dialog --msgbox "An error occurred in cfdisk. Try again" 0 0
                     sleep 2
@@ -667,7 +676,7 @@ if [ "$lang" = "en" ]; then
                         fi
                         swapoff /mnt/swapfile 2>/dev/null
                         umount -R /mnt
-                        dialog --msgbox "Installation finished. You can reboot into your Kedi GNU/Linux system now. (reboot)" 0 0
+                        finish
                     else
                         dialog --msgbox "No partition as '$root'" 0 0
                         sleep 2
@@ -873,7 +882,7 @@ if [ "$lang" = "en" ]; then
                     fi
                     swapoff /mnt/swapfile 2>/dev/null
                     umount -R /mnt
-                    dialog --msgbox "Installation finished. You can reboot into your Kedi GNU/Linux system now. (reboot)" 0 0
+                    finish
             fi
         fi
         if [ "$grub" = 1 ]; then
@@ -1035,7 +1044,7 @@ if [ "$lang" = "en" ]; then
                     swapoff /mnt/swapfile 2>/dev/null
                     umount -R /mnt
                     sleep 0.5
-                    dialog --msgbox "Installation finished. You can now reboot to your new Kedi Linux system." 0 0
+                    finish
                 else
                     dialog --msgbox "An error occurred in cfdisk. Try again" 0 0
                     sleep 2
@@ -1199,7 +1208,7 @@ if [ "$lang" = "en" ]; then
                         fi
                         swapoff /mnt/swapfile 2>/dev/null
                         umount -R /mnt
-                        dialog --msgbox "Installation finished. You can reboot into your Kedi GNU/Linux system now. (reboot)" 0 0
+                        finish
                     else
                         dialog --msgbox "No partition as '$root'" 0 0
                         sleep 2
@@ -1421,7 +1430,7 @@ if [ "$lang" = "tr" ]; then
                     fi
                     swapoff /mnt/swapfile 2>/dev/null
                     umount -R /mnt
-                    dialog --msgbox "Kurulum tamamlandı. Artık Kedi GNU/Linux sisteminizi yeniden başlatabilirsiniz. (reboot)" 0 0
+                    finish
             fi
         fi
         if [ "$grub" = 1 ]; then
@@ -1584,7 +1593,7 @@ if [ "$lang" = "tr" ]; then
                     swapoff /mnt/swapfile 2>/dev/null
                     umount -R /mnt
                     sleep 0.5
-                    dialog --msgbox "Kurulum tamamlandı. Artık Kedi GNU/Linux sisteminizi yeniden başlatabilirsiniz." 0 0
+                    finish
                 else
                     dialog --msgbox "cfdisk'te bir hata oluştu. Tekrar deneyin" 0 0
                     sleep 2
@@ -1787,7 +1796,7 @@ if [ "$lang" = "tr" ]; then
                         fi
                         swapoff /mnt/swapfile 2>/dev/null
                         umount -R /mnt
-                        dialog --msgbox "Kurulum tamamlandı. Artık Kedi GNU/Linux sisteminizi yeniden başlatabilirsiniz. (reboot)" 0 0
+                        finish
                     else
                         dialog --msgbox "'$root' adında bir bölüm yok" 0 0
                         sleep 2
@@ -1994,7 +2003,7 @@ if [ "$lang" = "tr" ]; then
                     fi
                     swapoff /mnt/swapfile 2>/dev/null
                     umount -R /mnt
-                    dialog --msgbox "Kurulum tamamlandı. Artık Kedi GNU/Linux sisteminizi yeniden başlatabilirsiniz. (reboot)" 0 0
+                    finish
             fi
         fi
         if [ "$grub" = 1 ]; then
@@ -2157,7 +2166,7 @@ if [ "$lang" = "tr" ]; then
                     swapoff /mnt/swapfile 2>/dev/null
                     umount -R /mnt
                     sleep 0.5
-                    dialog --msgbox "Kurulum tamamlandı. Artık Kedi GNU/Linux sisteminizi yeniden başlatabilirsiniz." 0 0
+                    finish
                 else
                     dialog --msgbox "cfdisk'te bir hata oluştu. Tekrar deneyin" 0 0
                     sleep 2
@@ -2322,7 +2331,7 @@ if [ "$lang" = "tr" ]; then
                         fi
                         swapoff /mnt/swapfile 2>/dev/null
                         umount -R /mnt
-                        dialog --msgbox "Kurulum tamamlandı. Artık Kedi GNU/Linux sisteminizi yeniden başlatabilirsiniz. (reboot)" 0 0
+                        finish
                     else
                         dialog --msgbox "'$root' adında bir bölüm yok" 0 0
                         sleep 2
