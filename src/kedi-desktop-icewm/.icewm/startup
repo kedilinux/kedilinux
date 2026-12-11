@@ -35,6 +35,15 @@ if command -v pipewire >/dev/null 2>&1 && [ ! -S "$rt/pipewire-0" ]; then
         until wpctl inspect @DEFAULT_AUDIO_SINK@ >/dev/null 2>&1 || [ $i -ge 100 ]; do sleep 0.1; i=$((i+1)); done
     fi
 fi
-# volumeicon first, then the Wi-Fi applet after a short delay so it docks to the right of the volume icon.
-volumeicon &
-( sleep 2; env GTK_THEME=Kedi-dark iwd-applet-xembed ) &
+# Tray icons: the icon that docks last ends up on the left, so the Wi-Fi applet docks first and
+# volumeicon second (volume icon left of the Wi-Fi icon). The applet waits a moment because docked
+# at the very start of the session it stays black. Docking the second icon shifts the first one,
+# which then keeps a stale black patch, so xrefresh redraws everything once both are docked.
+(
+    sleep 2
+    env GTK_THEME=Kedi-dark iwd-applet-xembed &
+    sleep 3
+    volumeicon &
+    sleep 3
+    command -v xrefresh >/dev/null 2>&1 && xrefresh
+) &
