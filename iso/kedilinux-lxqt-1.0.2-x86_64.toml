@@ -85,6 +85,10 @@ done
 sed -i 's/^greeter-session=.*/greeter-session=lightdm-gtk-greeter/' /etc/lightdm/lightdm.conf
 gtk-update-icon-cache -f /usr/share/icons/hicolor
 update-mime-database /usr/share/mime
+# Firefox: drop the Pisi Linux bookmarks (the last three sections of Pisi's distribution.ini).
+if [ -f /usr/lib/firefox/distribution/distribution.ini ]; then
+    sed -i '/^\[BookmarksToolbar\]/,$d' /usr/lib/firefox/distribution/distribution.ini
+fi
 gdk-pixbuf-query-loaders --update-cache
 install -Dm755 /usr/share/applications/kedi-install.desktop /home/kedi/Desktop/kedi-install.desktop
 chown -R kedi:kedi /home/kedi

@@ -21,7 +21,8 @@ if command -v pipewire >/dev/null 2>&1 && [ ! -S "$rt/pipewire-0" ]; then
     pkill -u "$u" -x pipewire-pulse
     pkill -u "$u" -x pipewire
     i=0
-    while pgrep -u "$u" -x pipewire >/dev/null && [ $i -lt 20 ]; do sleep 0.1; i=$((i+1)); done    pipewire &
+    while pgrep -u "$u" -x pipewire >/dev/null && [ $i -lt 20 ]; do sleep 0.1; i=$((i+1)); done
+    pipewire &
     i=0
     while [ ! -S "$rt/pipewire-0" ] && [ $i -lt 50 ]; do sleep 0.1; i=$((i+1)); done
     command -v wireplumber >/dev/null 2>&1 && wireplumber &
