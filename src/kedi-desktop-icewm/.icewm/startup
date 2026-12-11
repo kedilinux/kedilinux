@@ -1,33 +1,27 @@
 #!/bin/sh
-# volumeicon: left click opens the volume slider, middle click mutes, the mixer opens in lxterminal.
-# volumeicon only reads the user's own config, so create it once if the user has none yet.
 vconf="${XDG_CONFIG_HOME:-$HOME/.config}/volumeicon/volumeicon"
 if [ ! -f "$vconf" ]; then
     mkdir -p "${vconf%/*}"
     printf '[StatusIcon]\nlmb_slider=true\nmmb_mute=true\nonclick=lxterminal -e alsamixer\n' > "$vconf"
-    # With PipeWire installed, control PipeWire's volume through its ALSA device "pipewire".
-    # (Without PipeWire that device doesn't exist, so keep volumeicon's default card.)
     if command -v pipewire >/dev/null 2>&1; then
         printf '[Alsa]\ncard=pipewire\n' >> "$vconf"
     fi
 fi
-# lxterminal: a larger default font (12 instead of 10).
-# Without a user config lxterminal starts from its system file; copy that once
-# with the larger font so all its other defaults stay the same.
 lsys=/usr/share/lxterminal/lxterminal.conf
 lconf="${XDG_CONFIG_HOME:-$HOME/.config}/lxterminal/lxterminal.conf"
 if [ ! -f "$lconf" ] && [ -f "$lsys" ]; then
     mkdir -p "${lconf%/*}"
     sed 's/^fontname=\(.*\) [0-9][0-9]*$/fontname=\1 12/' "$lsys" > "$lconf"
 fi
-# Wi-Fi tray applet first, so it never waits behind the sound setup below.
 env GTK_THEME=Kedi-dark iwd-applet-xembed &
-# PipeWire sound server, only if installed and not already running.
-# IceWM doesn't run XDG autostart entries, so start it here, before volumeicon,
-# and wait for each socket so the helpers and the volume icon find it ready.
 rt="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
-if command -v pipewire >/dev/null 2>&1 && ! pidof pipewire >/dev/null 2>&1; then
-    pipewire &
+if command -v pipewire >/dev/null 2>&1 && [ ! -S "$rt/pipewire-0" ]; then
+    u=$(id -u)
+    pkill -u "$u" -x wireplumber
+    pkill -u "$u" -x pipewire-pulse
+    pkill -u "$u" -x pipewire
+    i=0
+    while pgrep -u "$u" -x pipewire >/dev/null && [ $i -lt 20 ]; do sleep 0.1; i=$((i+1)); done    pipewire &
     i=0
     while [ ! -S "$rt/pipewire-0" ] && [ $i -lt 50 ]; do sleep 0.1; i=$((i+1)); done
     command -v wireplumber >/dev/null 2>&1 && wireplumber &
@@ -36,8 +30,6 @@ if command -v pipewire >/dev/null 2>&1 && ! pidof pipewire >/dev/null 2>&1; then
         i=0
         while [ ! -S "$rt/pulse/native" ] && [ $i -lt 50 ]; do sleep 0.1; i=$((i+1)); done
     fi
-    # volumeicon crashes if it connects while WirePlumber is still creating the sound
-    # devices, so wait (at most 10 s) until WirePlumber reports a default output device.
     if command -v wpctl >/dev/null 2>&1; then
         i=0
         until wpctl inspect @DEFAULT_AUDIO_SINK@ >/dev/null 2>&1 || [ $i -ge 100 ]; do sleep 0.1; i=$((i+1)); done
