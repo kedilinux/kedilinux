@@ -12,7 +12,7 @@
         <IsA>data</IsA>
         <Summary>Kedilinux IceWM theme</Summary>
         <Description>Default kedilinux IceWM dark theme, keybindings, app-select, icewm menu.</Description>
-        <Archive sha1sum="14dd40e598b9db309f16eafb419d7fe134f5088e" type="targz">https://repo.kedilinux.org/src/kedi-desktop-icewm-17.tar.gz</Archive>
+        <Archive sha1sum="89cefdd2e9f434afb63c73a7da1a2d76b3d723fc" type="targz">https://repo.kedilinux.org/src/kedi-desktop-icewm-18.tar.gz</Archive>
     </Source>
     <Package>
         <Name>kedi-desktop-icewm</Name>
@@ -34,6 +34,13 @@
         </AdditionalFiles>
     </Package>
     <History> 
+        <Update release="19">
+            <Date>2026-12-12</Date>
+            <Version>4</Version>
+            <Comment>Show the IceWM battery monitor in the taskbar</Comment>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Update>
         <Update release="18">
             <Date>2026-12-12</Date>
             <Version>4</Version>
