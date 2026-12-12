@@ -1,0 +1,484 @@
+<?xml version="1.0" ?>
+<!DOCTYPE PISI SYSTEM "https://pisilinux.org/projeler/pisi/pisi-spec.dtd">
+<PISI>
+    <Source>
+        <Name>linux-firmware</Name>
+        <Homepage>http://git.kernel.org/cgit/linux/kernel/git/firmware/linux-firmware.git/</Homepage>
+        <Packager>
+            <Name>PisiLinux Community</Name>
+            <Email>admins@pisilinux.org</Email>
+        </Packager>
+        <License>ipw2100-fw</License>
+        <License>ipw2200-fw</License>
+        <License>freedist</License>
+        <License>GPLv2+</License>
+        <License>GPLv2</License>
+        <License>MIT</License>
+        <IsA>data</IsA>
+        <Summary>Firmware files used by the Linux kernel</Summary>
+        <Description>linux-firmware contains different firmware files required for some devices to operate correctly.</Description>
+        <Archive sha1sum="f6a037961299febadef7f11965a63634c7a856e0" type="tarxz">https://mirrors.edge.kernel.org/pub/linux/kernel/firmware/linux-firmware-20261124.tar.xz</Archive>
+        <Archive sha1sum="dd685266f7bc0acb0d455462637d23e3e895bc96" type="tarxz" target="linux-firmware/mix">http://sourceforge.net/projects/pisilinux/files/source/common-fw.tar.xz</Archive>
+        <Archive sha1sum="b2bb7fce3ea67d131f543a48134f7a65f2a8d834" type="tarxz" target="linux-firmware/mix">http://sourceforge.net/projects/pisilinux/files/source/firmware-ipw.tar.xz</Archive>
+        <Archive sha1sum="a5a616a9f765cf9cbb224deb7ccefdc82a7fe4d9" type="tarbz2" target="linux-firmware/mix">http://sourceforge.net/projects/pisilinux/files/source/firmware-nonfreebox-2-tar.bz2</Archive>
+        <Archive sha1sum="6c18b28e62637fb809eaff89fff623ae1d470500" type="tarbz2" target="linux-firmware/mix">http://sourceforge.net/projects/pisilinux/files/source/ar9170.tar.bz2</Archive>
+        <Archive sha1sum="aa3b414c2948be5f226a25fa5f37e56fd659a3bb" type="tarbz2" target="linux-firmware/mix">http://sourceforge.net/projects/pisilinux/files/source/ipw2x00-firmware.tar.bz2</Archive>
+        <Archive sha1sum="f7ecf5412b7818871fa2798f1b314f8ddddb494e" type="tarbz2" target="linux-firmware/mix">http://sourceforge.net/projects/pisilinux/files/source/aic94xx-seq.tar.bz2</Archive>
+        <Archive sha1sum="16d5f4dcc90f978732a9a5b3b0347672a6cc4c36" type="tarbz2" target="linux-firmware/mix">http://sourceforge.net/projects/pisilinux/files/source/accessrunner-firmware.tar.bz2</Archive>
+        <Archive sha1sum="e40729d30ad6d7a6c88b90ee7bc5fbaeb9458cb7" type="tarbz2" target="linux-firmware/mix">http://sourceforge.net/projects/pisilinux/files/source/rtl8192se-firmware.tar.bz2</Archive>
+        <Archive sha1sum="ff9e7f4b120476a90cd3fb69d76240166c4ff2a5" type="tarbz2" target="linux-firmware/mix">http://sourceforge.net/projects/pisilinux/files/source/zd12x1.tar.bz2</Archive>
+        <Archive sha1sum="3239212ae7c5f60baa749764dcb8f5189e1e2f13" type="tarxz" target="linux-firmware/mix">http://sourceforge.net/projects/pisilinux/files/source/nouveau-340-32.tar.xz</Archive>
+        <AdditionalFiles>
+            <!--AdditionalFile target="intel/ibt-hw-37.7.10-fw-1.80.2.3.d.bseq">fw/ibt-hw-37.7.10-fw-1.80.2.3.d.bseq</AdditionalFile-->
+            <AdditionalFile target="iwlwifi-7260-14.ucode">iwlwifi-7260-14.ucode</AdditionalFile>
+            <AdditionalFile target="iwlwifi-7260-15.ucode">iwlwifi-7260-15.ucode</AdditionalFile>
+            <AdditionalFile target="iwlwifi-7260-17.ucode">iwlwifi-7260-17.ucode</AdditionalFile>
+        </AdditionalFiles>
+        <BuildDependencies>
+            <Dependency>rdfind</Dependency>
+            <Dependency>parallel</Dependency>
+        </BuildDependencies>
+    </Source>
+
+    <Package>
+        <Name>linux-firmware</Name>
+        <RuntimeDependencies>
+            <Dependency>linux-firmware-intel</Dependency>
+            <Dependency>linux-firmware-amdgpu</Dependency>
+            <Dependency>linux-firmware-nvidia</Dependency>
+            <Dependency>linux-firmware-wifi</Dependency>
+        </RuntimeDependencies>
+        <Files>
+            <Path fileType="data">/lib/firmware</Path>
+            <Path fileType="doc">/usr/share/doc</Path>
+        </Files>
+        <BuildFlags>
+            <Flag>noDelta</Flag>
+        </BuildFlags>
+    </Package>
+
+    <Package>
+        <Name>amd-ucode</Name>
+        <Files>
+            <Path fileType="data">/boot</Path>
+            <Path fileType="data">/usr/share/licenses/amd-ucode</Path>
+        </Files>
+    </Package>
+
+    <Package>
+        <Name>linux-firmware-qcom</Name>
+        <Files>
+            <Path fileType="data">/lib/firmware/qcom</Path>
+        </Files>
+    </Package>
+
+    <Package>
+        <Name>linux-firmware-amdgpu</Name>
+        <Files>
+            <Path fileType="data">/lib/firmware/amdgpu</Path>
+            <Path fileType="data">/lib/firmware/amd</Path>
+            <Path fileType="data">/lib/firmware/radeon</Path>
+            <Path fileType="data">/lib/firmware/amdnpu</Path>
+        </Files>
+    </Package>
+
+    <Package>
+        <Name>linux-firmware-nvidia</Name>
+        <Files>
+            <Path fileType="data">/lib/firmware/nvidia</Path>
+            <Path fileType="data">/lib/firmware/nouveau</Path>
+        </Files>
+    </Package>
+
+    <Package>
+        <Name>linux-firmware-server</Name>
+        <Files>
+            <Path fileType="data">/lib/firmware/netronome</Path>
+            <Path fileType="data">/lib/firmware/mellanox</Path>
+            <Path fileType="data">/lib/firmware/qed</Path>
+            <Path fileType="data">/lib/firmware/dpaa2</Path>
+            <Path fileType="data">/lib/firmware/liquidio</Path>
+            <Path fileType="data">/lib/firmware/cxgb4</Path>
+            <Path fileType="data">/lib/firmware/bnx2x</Path>
+            <Path fileType="data">/lib/firmware/cxgb3</Path>
+            <Path fileType="data">/lib/firmware/bnx2</Path>
+            <Path fileType="data">/lib/firmware/tigon</Path>
+            <Path fileType="data">/lib/firmware/tehuti</Path>
+            <Path fileType="data">/lib/firmware/vxge</Path>
+            <Path fileType="data">/lib/firmware/sxg</Path>
+            <Path fileType="data">/lib/firmware/slicoss</Path>
+            <Path fileType="data">/lib/firmware/qlogic</Path>
+            <Path fileType="data">/lib/firmware/cavium</Path>
+            <Path fileType="data">/lib/firmware/isci</Path>
+            <Path fileType="data">/lib/firmware/adaptec</Path>
+            <Path fileType="data">/lib/firmware/advansys</Path>
+        </Files>
+    </Package>
+
+    <Package>
+        <Name>linux-firmware-arm</Name>
+        <Files>
+            <Path fileType="data">/lib/firmware/arm</Path>
+            <Path fileType="data">/lib/firmware/nxp</Path>
+            <Path fileType="data">/lib/firmware/amlogic</Path>
+            <Path fileType="data">/lib/firmware/cnm</Path>
+            <Path fileType="data">/lib/firmware/ti-keystone</Path>
+            <Path fileType="data">/lib/firmware/meson</Path>
+            <Path fileType="data">/lib/firmware/rockchip</Path>
+            <Path fileType="data">/lib/firmware/imx</Path>
+            <Path fileType="data">/lib/firmware/ixp4xx</Path>
+            <Path fileType="data">/lib/firmware/amphion</Path>
+            <Path fileType="data">/lib/firmware/cadence</Path>
+            <Path fileType="data">/lib/firmware/powervr</Path>
+            <Path fileType="data">/lib/firmware/amdtee</Path>
+        </Files>
+    </Package>
+
+    <Package>
+        <Name>linux-firmware-intel</Name>
+        <Files>
+            <Path fileType="data">/lib/firmware/intel</Path>
+            <Path fileType="data">/lib/firmware/i915</Path>
+            <Path fileType="data">/lib/firmware/xe</Path>
+            <Path fileType="data">/lib/firmware/dell</Path>
+            <Path fileType="data">/lib/firmware/HP</Path>
+            <Path fileType="data">/lib/firmware/LENOVO</Path>
+        </Files>
+    </Package>
+
+    <Package>
+        <Name>linux-firmware-wifi</Name>
+        <Files>
+            <Path fileType="data">/lib/firmware/mrvl</Path>
+            <Path fileType="data">/lib/firmware/ath11k</Path>
+            <Path fileType="data">/lib/firmware/mediatek</Path>
+            <Path fileType="data">/lib/firmware/ath12k</Path>
+            <Path fileType="data">/lib/firmware/rtw89</Path>
+            <Path fileType="data">/lib/firmware/ath10k</Path>
+            <Path fileType="data">/lib/firmware/brcm</Path>
+            <Path fileType="data">/lib/firmware/cypress</Path>
+            <Path fileType="data">/lib/firmware/qca</Path>
+            <Path fileType="data">/lib/firmware/rtlwifi</Path>
+            <Path fileType="data">/lib/firmware/rtl_bt</Path>
+            <Path fileType="data">/lib/firmware/rsi</Path>
+            <Path fileType="data">/lib/firmware/libertas</Path>
+            <Path fileType="data">/lib/firmware/rtw88</Path>
+            <Path fileType="data">/lib/firmware/rtl_nic</Path>
+            <Path fileType="data">/lib/firmware/realtek</Path>
+            <Path fileType="data">/lib/firmware/RTL8192SE</Path>
+            <Path fileType="data">/lib/firmware/broadcom</Path>
+            <Path fileType="data">/lib/firmware/ath9k_htc</Path>
+            <Path fileType="data">/lib/firmware/ath6k</Path>
+            <Path fileType="data">/lib/firmware/ar3k</Path>
+            <Path fileType="data">/lib/firmware/mwlwifi</Path>
+            <Path fileType="data">/lib/firmware/mwl8k</Path>
+            <Path fileType="data">/lib/firmware/wfx</Path>
+            <Path fileType="data">/lib/firmware/morsemicro</Path>
+            <Path fileType="data">/lib/firmware/airoha</Path>
+            <Path fileType="data">/lib/firmware/aic</Path>
+            <Path fileType="data">/lib/firmware/aeonsemi</Path>
+            <Path fileType="data">/lib/firmware/atmel</Path>
+            <Path fileType="data">/lib/firmware/prism54</Path>
+            <Path fileType="data">/lib/firmware/prism54_softmac</Path>
+            <Path fileType="data">/lib/firmware/zd12x1</Path>
+            <Path fileType="data">/lib/firmware/cis</Path>
+        </Files>
+    </Package>
+
+    <History>
+        <Update release="42">
+            <Date>2026-12-13</Date>
+            <Version>20261124</Version>
+            <Comment>Split linux-firmware into vendor packages</Comment>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Update>
+        <Update release="41">
+            <Date>2026-11-27</Date>
+            <Version>20261124</Version>
+            <Comment>Version bump.</Comment>
+            <Name>Pisi Linux Community</Name>
+            <Email>admin@pisilinux.org</Email>
+        </Update>
+        <Update release="40">
+            <Date>2026-09-17</Date>
+            <Version>20260916</Version>
+            <Comment>Version bump.</Comment>
+            <Name>Pisi Linux Community</Name>
+            <Email>admin@pisilinux.org</Email>
+        </Update>
+        <Update release="39">
+            <Date>2026-08-20</Date>
+            <Version>20260810</Version>
+            <Comment>Version bump.</Comment>
+            <Name>Pisi Linux Community</Name>
+            <Email>admin@pisilinux.org</Email>
+        </Update>
+        <Update release="38">
+            <Date>2026-06-24</Date>
+            <Version>20260622</Version>
+            <Comment>Version bump.</Comment>
+            <Name>Pisi Linux Community</Name>
+            <Email>admin@pisilinux.org</Email>
+        </Update>
+        <Update release="37">
+            <Date>2026-04-12</Date>
+            <Version>20260410</Version>
+            <Comment>Version bump.</Comment>
+            <Name>Pisi Linux Community</Name>
+            <Email>admin@pisilinux.org</Email>
+        </Update>
+        <Update release="36">
+            <Date>2026-01-11</Date>
+            <Version>20260110</Version>
+            <Comment>Version bump.</Comment>
+            <Name>Pisi Linux Community</Name>
+            <Email>admin@pisilinux.org</Email>
+        </Update>
+        <Update release="35">
+            <Date>2025-12-08</Date>
+            <Version>20251125</Version>
+            <Comment>Version bump.</Comment>
+            <Name>Pisi Linux Community</Name>
+            <Email>admin@pisilinux.org</Email>
+        </Update>
+        <Update release="34">
+            <Date>2025-11-12</Date>
+            <Version>20251111</Version>
+            <Comment>Version bump.</Comment>
+            <Name>Pisi Linux Community</Name>
+            <Email>admin@pisilinux.org</Email>
+        </Update>
+        <Update release="33">
+            <Date>2025-08-11</Date>
+            <Version>20250808</Version>
+            <Comment>Version bump.</Comment>
+            <Name>Pisi Linux Community</Name>
+            <Email>admin@pisilinux.org</Email>
+        </Update>
+        <Update release="32">
+            <Date>2025-07-11</Date>
+            <Version>20250708</Version>
+            <Comment>Version bump.</Comment>
+            <Name>Pisi Linux Community</Name>
+            <Email>admin@pisilinux.org</Email>
+        </Update>
+        <Update release="31">
+            <Date>2025-04-05</Date>
+            <Version>20250311</Version>
+            <Comment>Version bump.</Comment>
+            <Name>Pisi Linux Community</Name>
+            <Email>admin@pisilinux.org</Email>
+        </Update>
+        <Update release="30">
+            <Date>2025-01-13</Date>
+            <Version>20250109</Version>
+            <Comment>Version bump.</Comment>
+            <Name>Pisi Linux Community</Name>
+            <Email>admin@pisilinux.org</Email>
+        </Update>
+        <Update release="29">
+            <Date>2024-11-12</Date>
+            <Version>20241110</Version>
+            <Comment>Version bump.</Comment>
+            <Name>Pisi Linux Community</Name>
+            <Email>admin@pisilinux.org</Email>
+        </Update>
+        <Update release="28">
+            <Date>2024-08-11</Date>
+            <Version>20240709</Version>
+            <Comment>Version bump.</Comment>
+            <Name>Pisi Linux Community</Name>
+            <Email>admin@pisilinux.org</Email>
+        </Update>
+        <Update release="27">
+            <Date>2024-05-27</Date>
+            <Version>20240513</Version>
+            <Comment>Version bump.</Comment>
+            <Name>Pisi Linux Community</Name>
+            <Email>admin@pisilinux.org</Email>
+        </Update>
+        <Update release="26">
+            <Date>2024-04-16</Date>
+            <Version>20240410</Version>
+            <Comment>Version bump.</Comment>
+            <Name>Mustafa Cinasal</Name>
+            <Email>muscnsl@gmail.com</Email>
+        </Update>
+        <Update release="25">
+            <Date>2024-02-21</Date>
+            <Version>20240220</Version>
+            <Comment>Version bump.</Comment>
+            <Name>Mustafa Cinasal</Name>
+            <Email>muscnsl@gmail.com</Email>
+        </Update>
+        <Update release="24">
+            <Date>2023-11-22</Date>
+            <Version>20231111</Version>
+            <Comment>Version bump.</Comment>
+            <Name>Mustafa Cinasal</Name>
+            <Email>muscnsl@gmail.com</Email>
+        </Update>
+        <Update release="23">
+            <Date>2023-10-31</Date>
+            <Version>20231030</Version>
+            <Comment>Version bump.</Comment>
+            <Name>Mustafa Cinasal</Name>
+            <Email>muscnsl@gmail.com</Email>
+        </Update>
+        <Update release="22">
+            <Date>2023-08-07</Date>
+            <Version>20230804</Version>
+            <Comment>Version bump</Comment>
+            <Name>Mustafa Cinasal</Name>
+            <Email>muscnsl@gmail.com</Email>
+        </Update>
+        <Update release="21">
+            <Date>2023-07-29</Date>
+            <Version>20230625</Version>
+            <Comment>Version bump</Comment>
+            <Name>Mustafa Cinasal</Name>
+            <Email>muscnsl@gmail.com</Email>
+        </Update>
+        <Update release="20">
+            <Date>2023-04-05</Date>
+            <Version>20230404</Version>
+            <Comment>Version bump.</Comment>
+            <Name>Mustafa Cinasal</Name>
+            <Email>muscnsl@gmail.com</Email>
+        </Update>
+        <Update release="19">
+            <Date>2023-01-18</Date>
+            <Version>20230117</Version>
+            <Comment>Version bump.</Comment>
+            <Name>Mustafa Cinasal</Name>
+            <Email>muscnsl@gmail.com</Email>
+        </Update>
+        <Update release="18">
+            <Date>2022-12-07</Date>
+            <Version>20221109</Version>
+            <Comment>Version bump.</Comment>
+            <Name>Mustafa Cinasal</Name>
+            <Email>muscnsl@gmail.com</Email>
+        </Update>
+        <Update release="17">
+            <Date>2022-07-09</Date>
+            <Version>20220708</Version>
+            <Comment>Version bump.</Comment>
+            <Name>Mustafa Cinasal</Name>
+            <Email>muscnsl@gmail.com</Email>
+        </Update>
+        <Update release="16">
+            <Date>2022-05-05</Date>
+            <Version>20220411</Version>
+            <Comment>Version bump.</Comment>
+            <Name>İdris Kalp</Name>
+            <Email>idriskalp@gmail.com</Email>
+        </Update>
+        <Update release="15">
+            <Date>2021-12-19</Date>
+            <Version>20211216</Version>
+            <Comment>Version bump.</Comment>
+            <Name>Mustafa Cinasal</Name>
+            <Email>muscnsl@gmail.com</Email>
+        </Update>
+        <Update release="14">
+            <Date>2021-06-02</Date>
+            <Version>20210511</Version>
+            <Comment>Version bump</Comment>
+            <Name>İdris Kalp</Name>
+            <Email>idriskalp@gmail.com</Email>
+        </Update>
+        <Update release="13">
+            <Date>2021-05-26</Date>
+            <Version>20210208</Version>
+            <Comment>Seperated amd-ucode package</Comment>
+            <Name>Berk Çakar</Name>
+            <Email>berk2238@hotmail.com</Email>
+        </Update>
+        <Update release="12">
+            <Date>2021-03-01</Date>
+            <Version>20210208</Version>
+            <Comment>Version bump</Comment>
+            <Name>İdris Kalp</Name>
+            <Email>idriskalp@gmail.com</Email>
+        </Update>
+        <Update release="11">
+            <Date>2020-12-17</Date>
+            <Version>20201118</Version>
+            <Comment>Rebuild.</Comment>
+            <Name>Mustafa Cinasal</Name>
+            <Email>muscnsl@gmail.com</Email>
+        </Update>
+        <Update release="10">
+            <Date>2020-12-09</Date>
+            <Version>20191220</Version>
+            <Comment>Rebuild.</Comment>
+            <Name>Mustafa Cinasal</Name>
+            <Email>muscnsl@gmail.com</Email>
+        </Update>
+        <Update release="9">
+            <Date>2019-12-27</Date>
+            <Version>20191220</Version>
+            <Comment>Update</Comment>
+            <Name>Idris Kalp</Name>
+            <Email>idriskalp@gmail.com</Email>
+        </Update>
+        <Update release="8">
+            <Date>2019-06-05</Date>
+            <Version>20190514</Version>
+            <Comment>Update</Comment>
+            <Name>Ertuğrul Erata</Name>
+            <Email>ertugrulerata@gmail.com</Email>
+        </Update>
+        <Update release="7">
+            <Date>2018-07-29</Date>
+            <Version>20180722</Version>
+            <Comment>Rebuild</Comment>
+            <Name>Ertuğrul Erata</Name>
+            <Email>ertugrulerata@gmail.com</Email>
+        </Update>
+        <Update release="6">
+            <Date>2018-07-15</Date>
+            <Version>20171123</Version>
+            <Comment>Rebuild</Comment>
+            <Name>Ertuğrul Erata</Name>
+            <Email>ertugrulerata@gmail.com</Email>
+        </Update>
+         <Update release="5">
+            <Date>2017-11-23</Date>
+            <Version>20171123</Version>
+            <Comment>Release Bump</Comment>
+            <Name>PisiLinux Community</Name>
+            <Email>admin@pisilinux.org</Email>
+         </Update>
+         <Update release="4">
+            <Date>2017-02-11</Date>
+            <Version>20170113</Version>
+            <Comment>Release Bump</Comment>
+            <Name>PisiLinux Community</Name>
+            <Email>admin@pisilinux.org</Email>
+        </Update>
+        <Update release="3">
+            <Date>2016-06-29</Date>
+            <Version>20160624</Version>
+            <Comment>Release Bump</Comment>
+            <Name>PisiLinux Community</Name>
+            <Email>admin@pisilinux.org</Email>
+        </Update>
+        <Update release="2">
+            <Date>2016-04-27</Date>
+            <Version>20160111</Version>
+            <Comment>Release Bump</Comment>
+            <Name>PisiLinux Community</Name>
+            <Email>admin@pisilinux.org</Email>
+        </Update>
+        <Update release="1">
+            <Date>2016-01-22</Date>
+            <Version>20160111</Version>
+            <Comment>First release</Comment>
+            <Name>Ertuğrul Erata</Name>
+            <Email>ertugrulerata@gmail.com</Email>
+         </Update>
+    </History>
+</PISI>
