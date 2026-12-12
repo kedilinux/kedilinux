@@ -13,7 +13,7 @@
         <PartOf>system.installer</PartOf>
         <Summary>kedi-installer is the calamares for Kedi GNU/Linux</Summary>
         <Description>kedi-installer contains the Calamares settings, branding and live-session permissions for the Kedi GNU/Linux live ISO. Calamares removes it after installing.</Description>
-        <Archive sha1sum="f1f2916757b1db0a8d087676be215ce6f2707a84" type="targz">https://repo.kedilinux.org/src/kedi-installer-13.tar.gz</Archive>
+        <Archive sha1sum="59686638b86ba4ec7682cf012d93716da84e5073" type="targz">https://repo.kedilinux.org/src/kedi-installer-14.tar.gz</Archive>
     </Source>
     <Package>
         <Name>kedi-installer</Name>
@@ -30,6 +30,13 @@
         </Files>
     </Package>
     <History>
+        <Update release="14">
+            <Date>2026-12-12</Date>
+            <Version>14</Version>
+            <Comment>light background to match the installer, images fitted with the text as a caption underneath</Comment>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Update>
         <Update release="13">
             <Date>2026-12-12</Date>
             <Version>13</Version>
