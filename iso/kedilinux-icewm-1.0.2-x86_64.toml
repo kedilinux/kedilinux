@@ -141,13 +141,10 @@ gdk-pixbuf-query-loaders --update-cache
 for d in hicolor Papirus Papirus-Dark Papirus-Light; do
     [ -d /usr/share/icons/$d ] && gtk-update-icon-cache -q -f /usr/share/icons/$d
 done
-# Hide menu entries that come in as dependencies (libxfce4ui via mousepad, and glade) and are not wanted on this desktop.
-for f in /usr/share/applications/xfce4-about.desktop /usr/share/applications/org.gnome.Glade.desktop; do
-    if [ -f "$f" ]; then
-        sed -i '/^NoDisplay=/d' "$f"
-        sed -i '0,/^\[Desktop Entry\]/s//[Desktop Entry]\nNoDisplay=true/' "$f"
-    fi
-done
+# Remove menu entries that come in as dependencies (libxfce4ui via mousepad, and glade) and are not wanted on this desktop.
+# app-select lists every desktop entry and ignores NoDisplay, so the files have to go.
+rm -f /usr/share/applications/xfce4-about.desktop /usr/share/applications/org.gnome.Glade.desktop
+update-desktop-database /usr/share/applications 2>/dev/null || true
 cat >> /root/.bash_profile <<'EOF'
 # Live ISO only: start the installer on the first console. Harmless on an installed system.
 if [ "$(tty)" = /dev/tty1 ] && [ "$(id -u)" = 0 ] && [ -d /run/pisilive ] && [ -z "$KEDI_INSTALLER_STARTED" ]; then
