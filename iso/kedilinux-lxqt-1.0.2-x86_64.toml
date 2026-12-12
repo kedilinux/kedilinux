@@ -130,6 +130,8 @@ if [ -f /usr/lib/firefox/distribution/distribution.ini ]; then
     sed -i '/^\[BookmarksToolbar\]/,$d' /usr/lib/firefox/distribution/distribution.ini
 fi
 gdk-pixbuf-query-loaders --update-cache
+# Desktop ISO: drop firmware for server NICs and ARM/Qualcomm SoCs (about 880 MB). Not needed on a PC. To get it back: pisi it --reinstall linux-firmware
+rm -rf /lib/firmware/qcom /lib/firmware/netronome /lib/firmware/mellanox /lib/firmware/qed /lib/firmware/dpaa2 /lib/firmware/liquidio
 install -Dm755 /usr/share/applications/kedi-install.desktop /home/kedi/Desktop/kedi-install.desktop
 chown -R kedi:kedi /home/kedi
 install -d -m 1777 /var/spool/mail
