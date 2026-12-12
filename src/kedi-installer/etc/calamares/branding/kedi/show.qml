@@ -31,20 +31,21 @@ Presentation
     }
     
     Slide {
-        Rectangle { anchors.fill: parent; color: "#1e1e1e" }
+        Rectangle { anchors.fill: parent; color: "#ffffff" }
         Image {
+            id: img1
             source: "slide-1-desktop.png"
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: parent.top
             anchors.topMargin: 10
             fillMode: Image.PreserveAspectFit
-            width: 560
+            height: parent.height - 95
         }
         Text {
-            color: "#e6e6e6"
+            color: "#202020"
             anchors.horizontalCenter: parent.horizontalCenter
-            anchors.bottom: parent.bottom
-            anchors.bottomMargin: 20
+            anchors.top: img1.bottom
+            anchors.topMargin: 10
             text: "Welcome to Kedi GNU/Linux.<br/>"+
                   "Kedi GNU/Linux brings the OpenRC experience to Pisi Linux<br/>"+
                   "for a simple, reliable PID 1."
@@ -55,20 +56,21 @@ Presentation
     }
 
     Slide {
-        Rectangle { anchors.fill: parent; color: "#1e1e1e" }
+        Rectangle { anchors.fill: parent; color: "#ffffff" }
         Image {
+            id: img2
             source: "slide-1-desktop.png"
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: parent.top
             anchors.topMargin: 10
             fillMode: Image.PreserveAspectFit
-            width: 560
+            height: parent.height - 95
         }
         Text {
-            color: "#e6e6e6"
+            color: "#202020"
             anchors.horizontalCenter: parent.horizontalCenter
-            anchors.bottom: parent.bottom
-            anchors.bottomMargin: 20
+            anchors.top: img2.bottom
+            anchors.topMargin: 10
             text: "Kedi GNU/Linux'a hoş geldiniz.<br/>"+
                   "Kedi GNU/Linux, OpenRC'yi Pisi Linux'a getiriyor<br/>"+
                   "basit ve güvenilir bir PID 1 için"
@@ -79,20 +81,21 @@ Presentation
     }
 
     Slide {
-        Rectangle { anchors.fill: parent; color: "#1e1e1e" }
+        Rectangle { anchors.fill: parent; color: "#ffffff" }
         Image {
+            id: img3
             source: "slide-2-menu.png"
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: parent.top
             anchors.topMargin: 10
             fillMode: Image.PreserveAspectFit
-            width: 560
+            height: parent.height - 95
         }
         Text {
-            color: "#e6e6e6"
+            color: "#202020"
             anchors.horizontalCenter: parent.horizontalCenter
-            anchors.bottom: parent.bottom
-            anchors.bottomMargin: 20
+            anchors.top: img3.bottom
+            anchors.topMargin: 10
             text: "Everything in one menu.<br/>"+
                   "Press the Super key to open it."
             wrapMode: Text.WordWrap
@@ -102,20 +105,21 @@ Presentation
     }
 
     Slide {
-        Rectangle { anchors.fill: parent; color: "#1e1e1e" }
+        Rectangle { anchors.fill: parent; color: "#ffffff" }
         Image {
+            id: img4
             source: "slide-2-menu.png"
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: parent.top
             anchors.topMargin: 10
             fillMode: Image.PreserveAspectFit
-            width: 560
+            height: parent.height - 95
         }
         Text {
-            color: "#e6e6e6"
+            color: "#202020"
             anchors.horizontalCenter: parent.horizontalCenter
-            anchors.bottom: parent.bottom
-            anchors.bottomMargin: 20
+            anchors.top: img4.bottom
+            anchors.topMargin: 10
             text: "Her şey tek menüde.<br/>"+
                   "Açmak için Super tuşuna basın."
             wrapMode: Text.WordWrap
@@ -125,20 +129,21 @@ Presentation
     }
 
     Slide {
-        Rectangle { anchors.fill: parent; color: "#1e1e1e" }
+        Rectangle { anchors.fill: parent; color: "#ffffff" }
         Image {
+            id: img5
             source: "slide-3-terminal.png"
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: parent.top
             anchors.topMargin: 10
             fillMode: Image.PreserveAspectFit
-            width: 560
+            height: parent.height - 95
         }
         Text {
-            color: "#e6e6e6"
+            color: "#202020"
             anchors.horizontalCenter: parent.horizontalCenter
-            anchors.bottom: parent.bottom
-            anchors.bottomMargin: 20
+            anchors.top: img5.bottom
+            anchors.topMargin: 10
             text: "Services are plain shell scripts.<br/>"+
                   "Open them, read them, change them."
             wrapMode: Text.WordWrap
@@ -148,20 +153,21 @@ Presentation
     }
 
     Slide {
-        Rectangle { anchors.fill: parent; color: "#1e1e1e" }
+        Rectangle { anchors.fill: parent; color: "#ffffff" }
         Image {
+            id: img6
             source: "slide-3-terminal.png"
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: parent.top
             anchors.topMargin: 10
             fillMode: Image.PreserveAspectFit
-            width: 560
+            height: parent.height - 95
         }
         Text {
-            color: "#e6e6e6"
+            color: "#202020"
             anchors.horizontalCenter: parent.horizontalCenter
-            anchors.bottom: parent.bottom
-            anchors.bottomMargin: 20
+            anchors.top: img6.bottom
+            anchors.topMargin: 10
             text: "Servisler düz kabuk betikleridir.<br/>"+
                   "Açın, okuyun, değiştirin."
             wrapMode: Text.WordWrap
@@ -171,9 +177,9 @@ Presentation
     }
 
     Slide {
-        Rectangle { anchors.fill: parent; color: "#1e1e1e" }
+        Rectangle { anchors.fill: parent; color: "#ffffff" }
         Text {
-            color: "#e6e6e6"
+            color: "#202020"
             anchors.centerIn: parent
             text: "Pisi's full package set.<br/>"+
                   "Over 6,500 packages, signed and mirrored by Kedi."
@@ -184,9 +190,9 @@ Presentation
     }
 
     Slide {
-        Rectangle { anchors.fill: parent; color: "#1e1e1e" }
+        Rectangle { anchors.fill: parent; color: "#ffffff" }
         Text {
-            color: "#e6e6e6"
+            color: "#202020"
             anchors.centerIn: parent
             text: "Pisi'nin tüm paket havuzu.<br/>"+
                   "6.500'den fazla paket, Kedi tarafından imzalanmış ve yansıtılmış."
@@ -197,9 +203,9 @@ Presentation
     }
 
     Slide {
-        Rectangle { anchors.fill: parent; color: "#1e1e1e" }
+        Rectangle { anchors.fill: parent; color: "#ffffff" }
         Text {
-            color: "#e6e6e6"
+            color: "#202020"
             anchors.centerIn: parent
             text: "Kedi is a young project, built in the open.<br/>"+
                   "Found a problem? Tell us on GitHub:<br/>"+
@@ -211,9 +217,9 @@ Presentation
     }
 
     Slide {
-        Rectangle { anchors.fill: parent; color: "#1e1e1e" }
+        Rectangle { anchors.fill: parent; color: "#ffffff" }
         Text {
-            color: "#e6e6e6"
+            color: "#202020"
             anchors.centerIn: parent
             text: "Kedi genç bir projedir ve açık geliştirilir.<br/>"+
                   "Bir sorun mu buldunuz? GitHub'da bildirin:<br/>"+
