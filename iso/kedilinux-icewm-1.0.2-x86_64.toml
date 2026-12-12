@@ -145,6 +145,8 @@ done
 # app-select lists every desktop entry and ignores NoDisplay, so the files have to go.
 rm -f /usr/share/applications/xfce4-about.desktop /usr/share/applications/org.gnome.Glade.desktop
 update-desktop-database /usr/share/applications 2>/dev/null || true
+# Desktop ISO: drop firmware for server NICs and ARM/Qualcomm SoCs (about 880 MB). Not needed on a PC. To get it back: pisi it --reinstall linux-firmware
+rm -rf /lib/firmware/qcom /lib/firmware/netronome /lib/firmware/mellanox /lib/firmware/qed /lib/firmware/dpaa2 /lib/firmware/liquidio
 cat >> /root/.bash_profile <<'EOF'
 # Live ISO only: start the installer on the first console. Harmless on an installed system.
 if [ "$(tty)" = /dev/tty1 ] && [ "$(id -u)" = 0 ] && [ -d /run/pisilive ] && [ -z "$KEDI_INSTALLER_STARTED" ]; then
