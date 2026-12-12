@@ -31,14 +31,20 @@ Presentation
     }
     
     Slide {
-	Image {
+        Rectangle { anchors.fill: parent; color: "#1e1e1e" }
+        Image {
             source: "slide-1-desktop.png"
-            anchors.centerIn: parent
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.top: parent.top
+            anchors.topMargin: 10
             fillMode: Image.PreserveAspectFit
-            width: 600
-    	}
+            width: 560
+        }
         Text {
-            anchors.centerIn: parent
+            color: "#e6e6e6"
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 20
             text: "Welcome to Kedi GNU/Linux.<br/>"+
                   "Kedi GNU/Linux brings the OpenRC experience to Pisi Linux<br/>"+
                   "for a simple, reliable PID 1."
@@ -49,14 +55,20 @@ Presentation
     }
 
     Slide {
+        Rectangle { anchors.fill: parent; color: "#1e1e1e" }
         Image {
             source: "slide-1-desktop.png"
-            anchors.centerIn: parent
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.top: parent.top
+            anchors.topMargin: 10
             fillMode: Image.PreserveAspectFit
-            width: 600
+            width: 560
         }
         Text {
-            anchors.centerIn: parent
+            color: "#e6e6e6"
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 20
             text: "Kedi GNU/Linux'a hoş geldiniz.<br/>"+
                   "Kedi GNU/Linux, OpenRC'yi Pisi Linux'a getiriyor<br/>"+
                   "basit ve güvenilir bir PID 1 için"
@@ -67,6 +79,7 @@ Presentation
     }
 
     Slide {
+        Rectangle { anchors.fill: parent; color: "#1e1e1e" }
         Image {
             source: "slide-2-menu.png"
             anchors.horizontalCenter: parent.horizontalCenter
@@ -76,6 +89,7 @@ Presentation
             width: 560
         }
         Text {
+            color: "#e6e6e6"
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.bottom
             anchors.bottomMargin: 20
@@ -88,6 +102,7 @@ Presentation
     }
 
     Slide {
+        Rectangle { anchors.fill: parent; color: "#1e1e1e" }
         Image {
             source: "slide-2-menu.png"
             anchors.horizontalCenter: parent.horizontalCenter
@@ -97,6 +112,7 @@ Presentation
             width: 560
         }
         Text {
+            color: "#e6e6e6"
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.bottom
             anchors.bottomMargin: 20
@@ -109,6 +125,7 @@ Presentation
     }
 
     Slide {
+        Rectangle { anchors.fill: parent; color: "#1e1e1e" }
         Image {
             source: "slide-3-terminal.png"
             anchors.horizontalCenter: parent.horizontalCenter
@@ -118,6 +135,7 @@ Presentation
             width: 560
         }
         Text {
+            color: "#e6e6e6"
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.bottom
             anchors.bottomMargin: 20
@@ -130,6 +148,7 @@ Presentation
     }
 
     Slide {
+        Rectangle { anchors.fill: parent; color: "#1e1e1e" }
         Image {
             source: "slide-3-terminal.png"
             anchors.horizontalCenter: parent.horizontalCenter
@@ -139,6 +158,7 @@ Presentation
             width: 560
         }
         Text {
+            color: "#e6e6e6"
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.bottom
             anchors.bottomMargin: 20
@@ -151,7 +171,9 @@ Presentation
     }
 
     Slide {
+        Rectangle { anchors.fill: parent; color: "#1e1e1e" }
         Text {
+            color: "#e6e6e6"
             anchors.centerIn: parent
             text: "Pisi's full package set.<br/>"+
                   "Over 6,500 packages, signed and mirrored by Kedi."
@@ -162,7 +184,9 @@ Presentation
     }
 
     Slide {
+        Rectangle { anchors.fill: parent; color: "#1e1e1e" }
         Text {
+            color: "#e6e6e6"
             anchors.centerIn: parent
             text: "Pisi'nin tüm paket havuzu.<br/>"+
                   "6.500'den fazla paket, Kedi tarafından imzalanmış ve yansıtılmış."
@@ -173,7 +197,9 @@ Presentation
     }
 
     Slide {
+        Rectangle { anchors.fill: parent; color: "#1e1e1e" }
         Text {
+            color: "#e6e6e6"
             anchors.centerIn: parent
             text: "Kedi is a young project, built in the open.<br/>"+
                   "Found a problem? Tell us on GitHub:<br/>"+
@@ -185,7 +211,9 @@ Presentation
     }
 
     Slide {
+        Rectangle { anchors.fill: parent; color: "#1e1e1e" }
         Text {
+            color: "#e6e6e6"
             anchors.centerIn: parent
             text: "Kedi genç bir projedir ve açık geliştirilir.<br/>"+
                   "Bir sorun mu buldunuz? GitHub'da bildirin:<br/>"+
