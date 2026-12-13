@@ -245,7 +245,7 @@ VolumePopup QSlider::add-page {
  */
 QCalendarWidget QAbstractItemView:enabled {
     color: white;
-    background: black;
+    background: #1e1e1e;
     selection-background-color: #0077cc;
     selection-color: white;
 }
@@ -341,7 +341,7 @@ QMenu {
     border: 1px solid rgba(50, 50, 50, 80%);
     border-bottom-color: rgba(0, 0, 0, 80%);
     border-right-color: rgba(0, 0, 0, 80%);
-    background: rgba(0, 0, 0, 80%);
+    background: #1e1e1e;
     color: white;
 }
 
@@ -420,13 +420,13 @@ QMenu::indicator:non-exclusive:checked {
     margin: 2px;
     padding: 2px;
     border: none;
-    background: rgba(0, 0, 0, 80%);
+    background: #1e1e1e;
     qproperty-icon: url(kedi-menu-icon.png);
     color: white;
 }
 
 #MainMenu QLineEdit {
-    background: black;
+    background: #2b2b2b;
     border: 1px solid #3c3c3c;
     border-bottom-width: 0px;
     border-right-width: 0px;
@@ -439,12 +439,12 @@ QMenu::indicator:non-exclusive:checked {
 
 #MainMenu ActionView {
     border: none;
-    background: black;
+    background: #1e1e1e;
     color: white;
 }
 
 #MainMenu ActionView::item {
-    background: black;
+    background: #1e1e1e;
     color: white;
     border: none;
     padding: 4px 3px 4px 10px;
@@ -467,13 +467,13 @@ QMenu::indicator:non-exclusive:checked {
     margin: 2px;
     padding: 2px;
     border: none;
-    background: rgba(0, 0, 0, 80%);
+    background: #1e1e1e;
     qproperty-icon: url(kedi-menu-icon.png);
     color: white;
 }
 
 LXQtFancyMenuWindow {
-    background: rgba(0, 0, 0, 0%);/*disabled transparency because buggy*/
+    background: #1e1e1e;
 }
 
 #FancyMenu QLabel {
@@ -481,7 +481,7 @@ LXQtFancyMenuWindow {
 }
 
 #FancyMenu QLineEdit {
-    background: black;
+    background: #2b2b2b;
     border: 1px solid #3c3c3c;
     padding: 3px;
     margin-bottom: 1px;
@@ -491,7 +491,7 @@ LXQtFancyMenuWindow {
 
 #FancyMenu #AppView {
     border: 1px solid grey;
-    background: rgba(0, 0, 0, 35%);
+    background: #1e1e1e;
     color: white;
 }
 
