@@ -212,13 +212,13 @@ VolumePopup QSlider::add-page {
 }
 
 #TaskBar QToolButton:on {
-    border: 1px solid rgba(0, 0, 0, 50%);
-    background: rgba(0, 0, 0, 40%);
+    border: 1px solid #3c3c3c;
+    background: #3c3c3c;
 }
 
 #TaskBar QToolButton:hover {
-    border: 1px solid rgba(0, 0, 0, 50%);
-    background: rgba(255, 255, 255, 20%);
+    border: 1px solid #323232;
+    background: #323232;
 }
 
 #TaskBar QToolButton:pressed {
