@@ -1,2 +1,4 @@
 key "Ctrl+Space" sh -c "icesh if -class 'app-select.App-select' then activate else runonce app-select"
 key "Alt+F2" app-select
+key "XF86MonBrightnessUp"   brightnessctl set +5%
+key "XF86MonBrightnessDown" brightnessctl -n1 set 5%-
