@@ -3,7 +3,7 @@
  */
 
 LXQtPanel #BackgroundWidget {
-    background: rgba(0, 0, 0, 50%);
+    background: #1e1e1e;
 }
 
 QToolTip {
@@ -231,7 +231,7 @@ VolumePopup QSlider::add-page {
 }
 
 #TaskBar LXQtGroupPopup {
-    background: rgba(0, 0, 0, 50%);
+    background: #1e1e1e;
     border: 1px solid rgba(0, 0, 0, 40%);
     ;
 }

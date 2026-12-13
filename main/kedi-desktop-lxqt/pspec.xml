@@ -15,7 +15,7 @@
         <PartOf>desktop.lxqt</PartOf>
         <Summary>kedi-desktop-lxqt contains themes for the Kedi GNU/Linux default LXQt system.</Summary>
         <Description>kedi-desktop-lxqt contains themes for the Kedi GNU/Linux default LXQt system. It is automatically installed on a graphical installation, but must be install manually otherwise.</Description>
-        <Archive sha1sum="66833fb99f807a2a1bf24bbe1cf8d22b58490217" type="targz">https://repo.kedilinux.org/src/kedi-desktop-lxqt-10.tar.gz</Archive>
+        <Archive sha1sum="2cd306f9c4affd3d0661e37cdadb79317004247f" type="targz">https://repo.kedilinux.org/src/kedi-desktop-lxqt-11.tar.gz</Archive>
     </Source>
     <Package>
         <Name>kedi-desktop-lxqt</Name>
@@ -23,6 +23,7 @@
             <Dependency>xorg-server</Dependency>
             <Dependency>lxqt-session</Dependency>
             <Dependency>openbox</Dependency>
+            <Dependency>papirus-icon-theme</Dependency>
         </RuntimeDependencies>
         <Files>
             <Path fileType="config">/etc</Path>
@@ -38,6 +39,13 @@
         </AdditionalFiles>
     </Package>
     <History>
+        <Update release="20">
+            <Date>2026-12-13</Date>
+            <Version>11</Version>
+            <Comment>Overhaul lxqt theme</Comment>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Update>
         <Update release="19">
             <Date>2026-12-02</Date>
             <Version>10</Version>
