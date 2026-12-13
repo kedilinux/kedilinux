@@ -111,7 +111,7 @@
         <Update release="43">
             <Date>2026-12-13</Date>
             <Version>2.5.1</Version>
-            <Comment>Smaller panel icons (22 px) and panel height (34 px), closer to the IceWM taskbar</Comment>
+            <Comment>Fix lxqt desktop package</Comment>
             <Name>Lemi Sander</Name>
             <Email>kedilinux@tuta.com</Email>
         </Update>
