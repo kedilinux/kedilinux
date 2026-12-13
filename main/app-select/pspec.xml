@@ -12,7 +12,7 @@
         <IsA>app:gui</IsA>
         <Summary>antiX app selection panel</Summary>
         <Description>Popup app selection panel, from antiX Linux, for IceWM.</Description>
-        <Archive sha1sum="79722d7598628a1194378f85b9a97dd152d1483a" type="targz">https://github.com/kedilinux/app-select/archive/refs/tags/2.6.tar.gz</Archive>
+        <Archive sha1sum="5db1ee21f8f120e4726aa29e65aa7e35dccbf39f" type="targz">https://github.com/kedilinux/app-select/archive/refs/tags/2.7.tar.gz</Archive>
     </Source>
     <Package>
         <Name>app-select</Name>
@@ -34,6 +34,13 @@
         </Files>
     </Package>
     <History>
+        <Update release="7">
+            <Date>2026-12-14</Date>
+            <Version>2.7</Version>
+            <Comment>Show PNG icons for toolbar buttons in IceWM</Comment>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Update>
         <Update release="6">
             <Date>2026-12-13</Date>
             <Version>2.6</Version>
