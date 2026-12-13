@@ -28,7 +28,6 @@
             <Dependency>enchant2-devel</Dependency>
             <Dependency>libxml2-devel</Dependency>
             <Dependency>gtksourceview4-devel</Dependency>
-            <Dependency versionFrom="4.19.6">libxfce4ui-devel</Dependency>
         </BuildDependencies>
     </Source>
 
@@ -47,7 +46,6 @@
             <Dependency>libxml2</Dependency>
             <Dependency>enchant2</Dependency>
             <Dependency>gdk-pixbuf</Dependency>
-            <Dependency>libxfce4ui</Dependency>
             <Dependency>libxfce4util</Dependency>
             <Dependency>gtksourceview4</Dependency>
         </RuntimeDependencies>
