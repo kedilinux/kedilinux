@@ -10,7 +10,7 @@ from pisi.actionsapi import shelltools
 from pisi.actionsapi import get
 
 def setup():
-    mesontools.configure("-Dprefix=/usr")
+    mesontools.configure()
 
 def build():
     mesontools.build()
