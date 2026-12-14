@@ -43,7 +43,7 @@
         <Files>
             <Path fileType="executable">/usr/bin</Path>
             <Path fileType="config">/etc/pam.d</Path>
-            <Path fileType="man">/etc/pam.d</Path>
+            <Path fileType="man">/etc/man/man1/i3lock.1</Path>
         </Files>
     </Package>
     <History>
