@@ -18,4 +18,4 @@ def build():
 
 def install():
     mesontools.install()
-    pisitools.dodoc("README", "NEWS", "AUTHORS")
+    pisitools.dodoc("README.md", "COPYING", "NEWS")
