@@ -108,6 +108,13 @@
     </Package>
 
     <History>
+        <Update release="50">
+            <Date>2026-12-14</Date>
+            <Version>2.5.1</Version>
+            <Comment>Revert to fancymenu due to segmentation error"</Comment>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Update>
         <Update release="49">
             <Date>2026-12-14</Date>
             <Version>2.5.1</Version>

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Start PipeWire for this session: Kedi has no systemd user services.
+# As Kedi GNU/Linux has no systemd services, pipewire must be started manually.
 pipewire &
 sleep 1
 wireplumber &
