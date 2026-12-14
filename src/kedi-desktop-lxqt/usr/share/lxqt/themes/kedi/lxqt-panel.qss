@@ -3,7 +3,11 @@
  */
 
 LXQtPanel #BackgroundWidget {
-    background: #1e1e1e;
+    background: qlineargradient(
+        x1: 0, y1: 0, x2: 0, y2: 1,
+        stop: 0 #1e1e1e,
+        stop: 1 #0a0a0a
+    );
 }
 
 QToolTip {
@@ -420,7 +424,7 @@ QMenu::indicator:non-exclusive:checked {
     margin: 2px;
     padding: 2px;
     border: none;
-    background: #1e1e1e;
+    background: transparent;
     qproperty-icon: url(kedi-menu-icon.png);
     color: white;
 }
@@ -467,7 +471,7 @@ QMenu::indicator:non-exclusive:checked {
     margin: 2px;
     padding: 2px;
     border: none;
-    background: #1e1e1e;
+    background: transparent;
     qproperty-icon: url(kedi-menu-icon.png);
     color: white;
 }
