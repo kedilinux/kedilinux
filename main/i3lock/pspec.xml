@@ -1,0 +1,58 @@
+<?xml version="1.0" ?>
+<!DOCTYPE PISI SYSTEM "https://www.pisilinux.org/projeler/pisi/pisi-spec.dtd">
+<PISI>
+    <Source>
+        <Name>i3lock</Name>
+        <Homepage>https://github.com/i3/i3lock</Homepage>
+        <Packager>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Packager>
+        <License>BSD-3-Clause</License>
+        <IsA>app:gui</IsA>
+        <Summary>improved screen locker</Summary>
+        <Description>i3lock is a simple screen locker like slock. After starting it, you will see a white screen (you can configure the color/an image). You can return to your screen by entering your password.</Description>
+        <Archive sha1sum="31341cea3ca97bba1802e49e69d023d2959fd06d" type="targz">https://github.com/i3/i3lock/archive/refs/tags/2.16.tar.gz</Archive>
+        <BuildDependencies>
+            <Dependency>meson</Dependency>
+            <Dependency>ninja</Dependency>
+            <Dependency>pkgconfig</Dependency>
+            <Dependency>libxcb-devel</Dependency>
+            <Dependency>pam-devel</Dependency>
+            <Dependency>cairo-devel</Dependency>
+            <Dependency>libev-devel</Dependency>
+            <Dependency>libX11-devel</Dependency>
+            <Dependency>libxkbcommon-devel</Dependency>
+            <Dependency>xcb-util-image-devel</Dependency>
+            <Dependency>xcb-util-xrm-devel</Dependency>
+            <Dependency>glibc-devel</Dependency>
+        </BuildDependencies>
+    </Source>
+    <Package>
+        <Name>i3lock</Name>
+        <RuntimeDependencies>
+            <Dependency>libxcb</Dependency>
+            <Dependency>xcb-util</Dependency>
+            <Dependency>cairo</Dependency>
+            <Dependency>pam</Dependency>
+            <Dependency>libev</Dependency>
+            <Dependency>libxkbcommon</Dependency>
+            <Dependency>xcb-util-image</Dependency>
+            <Dependency>xcb-util-xrm</Dependency>
+        </RuntimeDependencies>
+        <Files>
+            <Path fileType="executable">/usr/bin</Path>
+            <Path fileType="config">/etc/pam.d</Path>
+            <Path fileType="man">/etc/pam.d</Path>
+        </Files>
+    </Package>
+    <History>
+        <Update release="1">
+            <Date>2026-12-14</Date>
+            <Version>2.16</Version>
+            <Comment>First release</Comment>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Update>
+    </History>
+</PISI>
