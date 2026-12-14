@@ -12,13 +12,13 @@ from pisi.actionsapi import pisitools
 from pisi.actionsapi import shelltools
 
 CORE_BINS = ("glaze-session", "glaze-service", "glaze-compositor", "glaze")
-APPS = ("glaze-shell", "glaze-settings")
+APPS = ("glaze-shell", "glaze-settings", "glaze-files")
 
 WorkDir = "GlazeDE-%s" % get.srcVERSION()
 
 
 def build():
-    shelltools.system("cargo build --release --locked --workspace")
+    shelltools.system("cargo build --release --locked --workspace --features glaze-service/dbus")
     for app in APPS:
         shelltools.cd("apps/%s" % app)
         shelltools.system("cargo build --release --locked")
@@ -32,20 +32,22 @@ def install():
     for app in APPS:
         pisitools.dobin("apps/%s/target/release/%s" % (app, app))
     for helper in ("glaze-colour-scheme", "glaze-amoled", "glaze-snap"):
-        pisitools.dobin("packaging/kilnlinux/bin/%s" % helper)
+        pisitools.dobin("packaging/taocilinux/bin/%s" % helper)
     pisitools.dobin("packaging/kedilinux/glazede/files/glaze-start")
     pisitools.insinto("/usr/share/glaze/dconf", "packaging/kedilinux/glazede/files/dconf/profile")
     pisitools.insinto("/usr/share/glaze/dconf", "target/glaze-dconf-defaults", "defaults.db")
 
     pisitools.insinto("/usr/share/wayland-sessions", "packaging/kedilinux/glazede/files/glaze-session.desktop", "glaze.desktop")
     pisitools.insinto("/usr/share/applications", "packaging/kedilinux/glazede/files/glaze-settings.desktop", "org.glaze.Settings.desktop")
+    pisitools.insinto("/usr/share/applications", "apps/glaze-files/org.glaze.Files.desktop")
+    pisitools.insinto("/usr/share/icons/hicolor/scalable/apps", "assets/icons/glaze-settings.svg")
 
     pisitools.insinto("/usr/share/themes", "data/login/GlazeDE")
     for f in ("greeter.conf", "background.png", "preview.png", "avatar.svg"):
         pisitools.insinto("/usr/share/glaze/login", "data/login/%s" % f)
     pisitools.insinto("/usr/libexec/glaze", "data/login/glaze-login-theme")
     shelltools.chmod("%s/usr/libexec/glaze/glaze-login-theme" % get.installDIR(), 0o755)
-    pisitools.insinto("/usr/share/polkit-1/actions", "data/login/io.github.kilnorg.glaze.login-theme.policy")
+    pisitools.insinto("/usr/share/polkit-1/actions", "data/login/io.github.taocilinux.glaze.login-theme.policy")
     pisitools.insinto("/usr/share/glaze", "themes")
     pisitools.insinto("/usr/share/glaze/assets", "assets/icons")
     pisitools.insinto("/usr/share/glaze/assets", "assets/textures")
