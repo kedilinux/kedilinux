@@ -44,6 +44,7 @@
             <Path fileType="executable">/usr/bin</Path>
             <Path fileType="config">/etc/pam.d</Path>
             <Path fileType="man">/etc/man/man1/i3lock.1</Path>
+            <Path fileType="doc">/usr/share/doc</Path>
         </Files>
     </Package>
     <History>
