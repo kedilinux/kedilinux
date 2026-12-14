@@ -9,7 +9,7 @@ from pisi.actionsapi import pisitools
 
 
 def setup():
-    mesontools.configure("--with-upower --enable-lock-on-lid")
+    mesontools.configure()
 
 
 def build():
