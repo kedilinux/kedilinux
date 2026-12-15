@@ -49,10 +49,17 @@
             <Path fileType="executable">/usr/bin</Path>
             <Path fileType="data">/usr/share</Path>
             <Path fileType="man">/usr/share/man</Path>
-            <Path fileType="config">/etc/xdg/autostart</Path>
+            <Path fileType="config">/etc/autostart</Path>
         </Files>
     </Package>
     <History>
+        <Update release="3">
+            <Date>2026-12-15</Date>
+            <Version>1.9.0</Version>
+            <Comment>Install autostart entry to /etc/autostart</Comment>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Update>
         <Update release="2">
             <Date>2026-12-15</Date>
             <Version>1.9.0</Version>
