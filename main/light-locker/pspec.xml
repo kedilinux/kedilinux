@@ -53,10 +53,17 @@
         </Files>
     </Package>
     <History>
+        <Update release="2">
+            <Date>2026-12-15</Date>
+            <Version>1.9.0</Version>
+            <Comment>Rebuild</Comment>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Update>
         <Update release="1">
             <Date>2026-12-15</Date>
             <Version>1.9.0</Version>
-            <Comment>First real release: fix package identity (was built from a stale sl-package pspec), switch to meson, add actual build/runtime dependencies (elogind for logind/systemd option support)</Comment>
+            <Comment>First real release</Comment>
             <Name>Lemi Sander</Name>
             <Email>kedilinux@tuta.com</Email>
         </Update>
