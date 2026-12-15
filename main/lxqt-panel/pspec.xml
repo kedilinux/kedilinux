@@ -80,7 +80,6 @@
             <Dependency>pulseaudio-libs</Dependency>
             <Dependency>qt6-wayland</Dependency>
             <Dependency>wayland-client</Dependency>
-            <Dependency>desktop-file-utils</Dependency>
         </RuntimeDependencies>
         <Files>
             <Path fileType="config">/etc</Path>
@@ -109,6 +108,13 @@
     </Package>
 
     <History>
+        <Update release="52">
+            <Date>2026-12-14</Date>
+            <Version>2.5.1</Version>
+            <Comment>Rebuild</Comment>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Update>
         <Update release="51">
             <Date>2026-12-14</Date>
             <Version>2.5.1</Version>
