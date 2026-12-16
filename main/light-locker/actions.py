@@ -19,4 +19,5 @@ def build():
 def install():
     mesontools.install()
     pisitools.domove("/etc/xdg/autostart/light-locker.desktop", "/etc/autostart")
+    pisitools.removeDir("/etc/xdg")
     pisitools.dodoc("README.md", "COPYING", "NEWS")
