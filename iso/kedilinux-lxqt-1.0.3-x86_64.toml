@@ -26,7 +26,7 @@ packages = [
     "sysvinit-tools", "tar", "tcp-wrappers", "texinfo", "time", "timezone", "unzip", "urlgrabber",
     "usbutils", "util-linux", "v86d", "which", "wireless-tools", "xz", "zip", "zlib",
     "zstd", "kernel", "mkinitcpio", "grub2", "openrc", "kedi-base", "kedi-keyring", "udev-openrc",
-    "kmod-openrc", "dbus-openrc", "syslogd-openrc", "crond-openrc",
+    "kmod-openrc", "dbus-openrc", "syslogd-openrc", "crond-openrc", "desktop-file-utils",
     "envupdate", "tmpfiles", "iw", "kedi-installer", "kedi-desktop-lxqt", "firefox",
     "sudo", "dosfstools", "efibootmgr", "nano", "brightnessctl", "xorg-server", "xkeyboard-config", 
     "xorg-input-libinput", "dejavu-fonts", "elogind-openrc", "openbox", "obconf-qt", "lxqt-session",
