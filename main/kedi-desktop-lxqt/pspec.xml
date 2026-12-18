@@ -1,4 +1,4 @@
- <?xml version="1.0" ?>
+<?xml version="1.0" ?>
 <!DOCTYPE PISI SYSTEM "https://www.pisilinux.org/projeler/pisi/pisi-spec.dtd">
 <PISI>
     <Source>
@@ -15,7 +15,7 @@
         <PartOf>desktop.lxqt</PartOf>
         <Summary>kedi-desktop-lxqt contains themes for the Kedi GNU/Linux default LXQt system.</Summary>
         <Description>kedi-desktop-lxqt contains themes for the Kedi GNU/Linux default LXQt system. It is automatically installed on a graphical installation, but must be install manually otherwise.</Description>
-        <Archive sha1sum="1bc350088d5c4aa9bfb9b691591d96327b80e8eb" type="targz">https://repo.kedilinux.org/src/kedi-desktop-lxqt-16.tar.gz</Archive>
+        <Archive sha1sum="c76afd7c69e3e038c7f2e0c6d08d083a0253da1d" type="targz">https://repo.kedilinux.org/src/kedi-desktop-lxqt-17.tar.gz</Archive>
     </Source>
     <Package>
         <Name>kedi-desktop-lxqt</Name>
@@ -25,6 +25,7 @@
             <Dependency>openbox</Dependency>
             <Dependency>papirus-icon-theme</Dependency>
             <Dependency>upower</Dependency>
+            <Dependency>kedi-dark-theme</Dependency>
         </RuntimeDependencies>
         <Files>
             <Path fileType="config">/etc</Path>
@@ -40,6 +41,13 @@
         </AdditionalFiles>
     </Package>
     <History>
+        <Update release="26">
+            <Date>2026-12-18</Date>
+            <Version>17</Version>  
+            <Comment>Update</Comment>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Update>
         <Update release="25">
             <Date>2026-12-14</Date>
             <Version>16</Version>  
