@@ -9,10 +9,11 @@
             <Email>kedilinux@tuta.com</Email>
         </Packager>
         <License>GPLv3</License>
+        <License>Unsplash</License>
         <IsA>data</IsA>
         <Summary>grub theme for Kedi GNU/Linux</Summary>
         <Description>grub theme for Kedi GNU/Linux, from the Artix Linux grub theme (artix-grub-theme)</Description>
-        <Archive sha1sum="96b4ebe6dc797b97c765f6eb21fade371d1a79b8" type="targz">https://repo.kedilinux.org/src/kedilinux-grub-theme-1.tar.gz</Archive>
+        <Archive sha1sum="0a135392da8d16b78bc277d200679e43b57a5396" type="targz">https://repo.kedilinux.org/src/kedilinux-grub-theme-2.tar.gz</Archive>
         
     </Source>
     <Package>
@@ -25,6 +26,13 @@
         </Provides>
     </Package>
     <History>
+        <Update release="4">
+            <Date>2026-12-19</Date>
+            <Version>1</Version>
+            <Comment>New background photo</Comment>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Update>
         <Update release="3">
             <Date>2026-11-29</Date>
             <Version>1</Version>

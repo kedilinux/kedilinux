@@ -14,4 +14,5 @@ def build():
 
 def install():
     pisitools.insinto("/usr/share/backgrounds/kedi-lightdm", "usr/share/backgrounds/kedi-lightdm/kedi-lightdm-wall.png")
+    pisitools.insinto("/usr/share/backgrounds/kedi-lightdm", "usr/share/backgrounds/kedi-lightdm/README")
     pisitools.insinto("/usr/share/lightdm/lightdm-gtk-greeter.conf.d", "usr/share/lightdm/lightdm-gtk-greeter.conf.d/50-kedi.conf")
