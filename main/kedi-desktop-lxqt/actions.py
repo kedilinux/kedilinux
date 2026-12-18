@@ -13,7 +13,6 @@ def build():
     pass
 
 def install():
-    pisitools.insinto("/usr/share/themes", "usr/share/themes/Kedi-dark")
     pisitools.insinto("/usr/share/lxqt/themes", "usr/share/lxqt/themes/kedi")
     pisitools.insinto("/usr/share/backgrounds", "usr/share/backgrounds/kedi")
     pisitools.insinto("/usr/share/pixmaps", "usr/share/pixmaps/kedi-menu-icon.png")
