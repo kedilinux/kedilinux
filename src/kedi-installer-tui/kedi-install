@@ -39,6 +39,24 @@ say() {
 
 # Pisi package manager is killed by OOM Killer on machines with less than about 1.2 GB of RAM if there is no swapfile on updates and new package installations
 mkswapfile() {
+    swapparts=
+    for s in $(lsblk -lno NAME /dev/"$drv"); do
+        [ "$(lsblk -dno TYPE /dev/"$s")" = part ] || continue
+        case "$(lsblk -dno PARTTYPE /dev/"$s" 2>/dev/null)" in
+            0657fd6d-a4ab-43c4-84e5-0933c84b4f4f|0x82) ;;
+            *) continue ;;
+        esac
+        fs=$(lsblk -dno FSTYPE /dev/"$s")
+        if [ -z "$fs" ]; then
+            mkswap /dev/"$s" >/dev/null || continue
+        elif [ "$fs" != swap ]; then
+            continue
+        fi
+        swapon /dev/"$s" 2>/dev/null
+        echo "UUID=$(blkid -s UUID -o value /dev/"$s")  none  swap  sw  0 0" >> /mnt/etc/fstab
+        swapparts="$swapparts $s"
+    done
+    [ -n "$swapparts" ] && return 0
     if [ "$(awk '/^MemTotal:/ {print $2}' /proc/meminfo)" -lt 1200000 ]; then
         if [ "$1" = quiet ]; then
             :
@@ -52,10 +70,197 @@ mkswapfile() {
         fallocate -l 1G /mnt/swapfile && chmod 600 /mnt/swapfile && mkswap /mnt/swapfile >/dev/null && swapon /mnt/swapfile && echo "/swapfile  none  swap  sw  0 0" >> /mnt/etc/fstab
     fi
 }
+#-
+# show_partitions, menu_filesystems, create_filesystems and write_fstab below are
+# adapted from the Void Linux installer (void-mklive, installer.sh) for the manual
+# partitioning paths of kedi-install.
+#
+#-
+# Copyright (c) 2012-2015 Juan Romero Pardines <xtraeme@gmail.com>.
+#               2012 Dave Elusive <davehome@redthumb.info.tm>.
+# All rights reserved.
+#
+# Redistribution and use in source and binary forms, with or without
+# modification, are permitted provided that the following conditions
+# are met:
+# 1. Redistributions of source code must retain the above copyright
+#    notice, this list of conditions and the following disclaimer.
+# 2. Redistributions in binary form must reproduce the above copyright
+#    notice, this list of conditions and the following disclaimer in the
+#    documentation and/or other materials provided with the distribution.
+#
+# THIS SOFTWARE IS PROVIDED BY THE AUTHOR ``AS IS'' AND ANY EXPRESS OR
+# IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES
+# OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED.
+# IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY DIRECT, INDIRECT,
+# INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT
+# NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+# DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+# THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+# (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF
+# THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+CONF_FILE=/tmp/kedi-install.mounts
+: > "$CONF_FILE"
+
+show_partitions() {
+    local fstype fssize part used skip
+
+    for part in $(lsblk -lno NAME /dev/"$drv"); do
+        [ "$(lsblk -dno TYPE /dev/"$part")" = part ] || continue
+        skip=n
+        for used in "$@"; do
+            [ "$part" = "$used" ] && skip=y
+        done
+        [ "$skip" = y ] && continue
+        fstype=$(lsblk -dno FSTYPE /dev/"$part")
+        [ "$fstype" = "iso9660" ] && continue
+        [ "$fstype" = "crypto_LUKS" ] && continue
+        [ "$fstype" = "LVM2_member" ] && continue
+        [ "$fstype" = "swap" ] && continue
+        case "$(lsblk -dno PARTTYPE /dev/"$part")" in
+            0657fd6d-a4ab-43c4-84e5-0933c84b4f4f|0x82) continue ;;
+        esac
+        fssize=$(lsblk -dno SIZE /dev/"$part")
+        echo "/dev/$part"
+        echo "size:${fssize:-unknown};fstype:${fstype:-none}"
+    done
+}
+
+menu_filesystems() {
+    local dev fstype fssize mntpoint reformat used
+
+    used="$*"
+    [ -n "$(show_partitions $used)" ] || return 0
+    while true; do
+        if [ "$lang" = "tr" ]; then
+            dev=$(dialog --stdout --ok-label "Değiştir" --cancel-label "Bitti" \
+                --title " Düzenlenecek bölümü seçin " --menu "Kedi'nin ayrıca kullanacağı bölümler (örneğin /home). İşiniz bitince Bitti'yi seçin." \
+                0 0 10 $(show_partitions $used)) || break
+        else
+            dev=$(dialog --stdout --ok-label "Change" --cancel-label "Done" \
+                --title " Select the partition to edit " --menu "Other partitions for Kedi to use (for example /home). Choose Done when you are finished." \
+                0 0 10 $(show_partitions $used)) || break
+        fi
+        set --
+        command -v mkfs.btrfs >/dev/null && set -- "$@" "btrfs" "Oracle's Btrfs"
+        command -v mke2fs >/dev/null && set -- "$@" "ext2" "Linux ext2 (no journaling)" "ext3" "Linux ext3 (journal)" "ext4" "Linux ext4 (journal)"
+        command -v mkfs.f2fs >/dev/null && set -- "$@" "f2fs" "Flash-Friendly Filesystem"
+        command -v mkfs.vfat >/dev/null && set -- "$@" "vfat" "FAT32"
+        command -v mkfs.xfs >/dev/null && set -- "$@" "xfs" "SGI's XFS"
+        if [ "$lang" = "tr" ]; then
+            fstype=$(dialog --stdout --default-item ext4 --title " $dev için dosya sistemi türünü seçin " --menu "" 0 0 8 "$@") || continue
+            mntpoint=$(dialog --stdout --inputbox "$dev için bağlama noktasını girin:" 0 0 /home) || continue
+        else
+            fstype=$(dialog --stdout --default-item ext4 --title " Select the filesystem type for $dev " --menu "" 0 0 8 "$@") || continue
+            mntpoint=$(dialog --stdout --inputbox "Please specify the mount point for $dev:" 0 0 /home) || continue
+        fi
+        case "$mntpoint" in
+            /|/boot/efi|/boot/efi/|""|[!/]*|*[[:space:]]*)
+                if [ "$lang" = "tr" ]; then
+                    dialog --msgbox "/ ile başlayan, boşluk içermeyen ve / ya da /boot/efi olmayan bir bağlama noktası girin, örneğin /home." 0 0
+                else
+                    dialog --msgbox "Enter a mount point that starts with /, has no spaces and is not / or /boot/efi, for example /home." 0 0
+                fi
+                continue ;;
+        esac
+        if [ "$lang" = "tr" ]; then
+            dialog --yesno "$dev üzerinde yeni bir dosya sistemi oluşturulsun mu?\n\nHayır derseniz üzerindeki dosyalar korunur." 0 0
+        else
+            dialog --yesno "Do you want to create a new filesystem on $dev?\n\nNo keeps the files that are already on it." 0 0
+        fi
+        case $? in
+            0) reformat=1 ;;
+            1) reformat=0 ;;
+            *) continue ;;
+        esac
+        fssize=$(lsblk -dno SIZE "$dev")
+        sed -i -e "\#^MOUNTPOINT $dev #d" "$CONF_FILE"
+        echo "MOUNTPOINT $dev $fstype $fssize $mntpoint $reformat" >> "$CONF_FILE"
+    done
+}
+
+create_filesystems() {
+    local mnts dev mntpt fstype mkfs MKFS rv
+
+    mnts=$(grep -E '^MOUNTPOINT .*' "$CONF_FILE" | sort -k 5)
+    set -- ${mnts}
+    while [ $# -ne 0 ]; do
+        dev=$2; fstype=$3; mntpt="$5"; mkfs=$6
+        shift 6
+        if [ "$mkfs" -eq 1 ]; then
+            case "$fstype" in
+            btrfs) MKFS="mkfs.btrfs -f"; modprobe btrfs >>"$LOG" 2>&1;;
+            ext2) MKFS="mke2fs -F"; modprobe ext2 >>"$LOG" 2>&1;;
+            ext3) MKFS="mke2fs -F -j"; modprobe ext3 >>"$LOG" 2>&1;;
+            ext4) MKFS="mke2fs -F -t ext4"; modprobe ext4 >>"$LOG" 2>&1;;
+            f2fs) MKFS="mkfs.f2fs -f"; modprobe f2fs >>"$LOG" 2>&1;;
+            vfat) MKFS="mkfs.vfat -F32"; modprobe vfat >>"$LOG" 2>&1;;
+            xfs) MKFS="mkfs.xfs -f -i sparse=0"; modprobe xfs >>"$LOG" 2>&1;;
+            esac
+            if [ "$lang" = "tr" ]; then
+                dialog --infobox "$mntpt için $dev üzerinde $fstype dosya sistemi oluşturuluyor..." 0 0
+            else
+                dialog --infobox "Creating filesystem $fstype on $dev for $mntpt ..." 0 0
+            fi
+            echo "Running $MKFS $dev..." >>"$LOG"
+            $MKFS $dev >>"$LOG" 2>&1; rv=$?
+            if [ $rv -ne 0 ]; then
+                if [ "$lang" = "tr" ]; then
+                    fail "$dev üzerinde $fstype dosya sistemi oluşturulamadı. Ayrıntılar: $LOG"
+                else
+                    fail "Failed to create filesystem $fstype on $dev. Check $LOG for errors."
+                fi
+            fi
+        fi
+    done
+    # mount all filesystems in target rootfs
+    set -- ${mnts}
+    while [ $# -ne 0 ]; do
+        dev=$2; fstype=$3; mntpt="$5"
+        shift 6
+        mkdir -p /mnt${mntpt}
+        echo "Mounting $dev on $mntpt ($fstype)..." >>"$LOG"
+        if ! mount -t $fstype $dev /mnt${mntpt} >>"$LOG" 2>&1; then
+            if [ "$lang" = "tr" ]; then
+                fail "$dev, $mntpt konumuna bağlanamadı. Ayrıntılar: $LOG"
+            else
+                fail "Failed to mount $dev on $mntpt. Check $LOG for errors."
+            fi
+        fi
+    done
+}
+
+write_fstab() {
+    local mnts dev mntpt fstype fspassno uuid
+
+    mnts=$(grep -E '^MOUNTPOINT .*' "$CONF_FILE" | sort -k 5)
+    set -- ${mnts}
+    while [ $# -ne 0 ]; do
+        dev=$2; fstype=$3; mntpt="$5"
+        shift 6
+        # Add entry to target fstab
+        uuid=$(blkid -o value -s UUID "$dev")
+        if [ "$fstype" = "f2fs" -o "$fstype" = "btrfs" -o "$fstype" = "xfs" ]; then
+            fspassno=0
+        else
+            fspassno=2
+        fi
+        echo "UUID=$uuid $mntpt $fstype defaults 0 $fspassno" >> /mnt/etc/fstab
+    done
+}
+
+# Turn off the swap file and any swap partitions on the install disk before unmounting
+swapofftarget() {
+    swapoff /mnt/swapfile 2>/dev/null
+    for s in $(awk 'NR>1 && $2=="partition" {print $1}' /proc/swaps); do
+        [ "$(lsblk -dno PKNAME "$s" 2>/dev/null)" = "$drv" ] && swapoff "$s" 2>/dev/null
+    done
+}
 # Unmount /mnt before exit 1
 cleanup () {
     if mountpoint -q /mnt; then
-        swapoff /mnt/swapfile 2>/dev/null
+        swapofftarget
         umount -R /mnt
     fi
 }
@@ -186,9 +391,11 @@ if [ "$lang" = "en" ]; then
             if [ "$parted" = "y" ]; then
                 udevadm settle
                     if [ "$(lsblk -dno TYPE /dev/"$drv" 2>/dev/null)" = disk ]; then
+                        [ "$part" = "manual" ] && menu_filesystems "$drv$pp"1 "$drv$pp"2
                         mkfs.vfat -F 32 /dev/"$drv$pp"1 || fail "Failed to create the EFI filesystem."
                         mkfs.ext4 -L kedi /dev/"$drv$pp"2 || fail "Failed to create the root filesystem."
                         mount /dev/"$drv$pp"2 /mnt || fail "Failed to mount the root filesystem."
+                        create_filesystems
                         sleep 1
                         rm -f "$FAILFILE"
                         {
@@ -217,6 +424,7 @@ if [ "$lang" = "en" ]; then
                             [ "$mounted" = y ] || gfail "An error occurred. Exiting"
                             echo "UUID=$(blkid -s UUID -o value /dev/"$drv$pp"2)  /          ext4  defaults    0 1" >> /mnt/etc/fstab
                             echo "UUID=$(blkid -s UUID -o value /dev/"$drv$pp"1)  /boot/efi  vfat  umask=0077  0 2" >> /mnt/etc/fstab
+                            write_fstab
                             chroot /mnt rm -f /etc/conf.d/agetty.tty1 >> "$LOG" 2>&1
                             chroot /mnt userdel -r kedi >> "$LOG" 2>&1
                             chroot /mnt rm -f /etc/mkinitcpio-live.conf /boot/initrd.live /usr/lib/initcpio/install/pisilive /usr/lib/initcpio/hooks/pisilive >> "$LOG" 2>&1
@@ -310,7 +518,7 @@ if [ "$lang" = "en" ]; then
                     if [ -f /mnt/etc/init.d/lightdm ]; then
                         chroot /mnt rc-update add lightdm default || fail "Failed to enable the login manager."
                     fi
-                    swapoff /mnt/swapfile 2>/dev/null
+                    swapofftarget
                     umount -R /mnt
                     finish
             fi
@@ -471,7 +679,7 @@ if [ "$lang" = "en" ]; then
                     if [ -f /mnt/etc/init.d/lightdm ]; then
                         chroot /mnt rc-update add lightdm default || fail "Failed to enable the login manager."
                     fi
-                    swapoff /mnt/swapfile 2>/dev/null
+                    swapofftarget
                     umount -R /mnt
                     sleep 0.5
                     finish
@@ -674,7 +882,7 @@ if [ "$lang" = "en" ]; then
                         if [ -f /mnt/etc/init.d/lightdm ]; then
                             chroot /mnt rc-update add lightdm default || fail "Failed to enable the login manager."
                         fi
-                        swapoff /mnt/swapfile 2>/dev/null
+                        swapofftarget
                         umount -R /mnt
                         finish
                     else
@@ -761,8 +969,10 @@ if [ "$lang" = "en" ]; then
                             exit 1
                         fi
                         case "$drv" in *[0-9]) pp=p ;; *) pp= ;; esac
+                        [ "$part" = "manual" ] && menu_filesystems "$drv$pp"1
                         mkfs.ext4 -L kedi /dev/"$drv$pp"1 || fail "Failed to create the root filesystem."
                         mount /dev/"$drv$pp"1 /mnt || fail "Failed to mount the root filesystem."
+                        create_filesystems
                         sleep 1
                         rm -f "$FAILFILE"
                         {
@@ -788,6 +998,7 @@ if [ "$lang" = "en" ]; then
                             done
                             [ "$mounted" = y ] || gfail "An error occurred. Exiting"
                             echo "UUID=$(blkid -s UUID -o value /dev/"$drv$pp"1)  /          ext4  defaults    0 1" >> /mnt/etc/fstab
+                            write_fstab
                             chroot /mnt rm -f /etc/conf.d/agetty.tty1 >> "$LOG" 2>&1
                             chroot /mnt userdel -r kedi >> "$LOG" 2>&1
                             chroot /mnt rm -f /etc/mkinitcpio-live.conf /boot/initrd.live /usr/lib/initcpio/install/pisilive /usr/lib/initcpio/hooks/pisilive >> "$LOG" 2>&1
@@ -880,7 +1091,7 @@ if [ "$lang" = "en" ]; then
                     if [ -f /mnt/etc/init.d/lightdm ]; then
                         chroot /mnt rc-update add lightdm default || fail "Failed to enable the login manager."
                     fi
-                    swapoff /mnt/swapfile 2>/dev/null
+                    swapofftarget
                     umount -R /mnt
                     finish
             fi
@@ -1041,7 +1252,7 @@ if [ "$lang" = "en" ]; then
                     if [ -f /mnt/etc/init.d/lightdm ]; then
                         chroot /mnt rc-update add lightdm default || fail "Failed to enable the login manager."
                     fi
-                    swapoff /mnt/swapfile 2>/dev/null
+                    swapofftarget
                     umount -R /mnt
                     sleep 0.5
                     finish
@@ -1206,7 +1417,7 @@ if [ "$lang" = "en" ]; then
                         if [ -f /mnt/etc/init.d/lightdm ]; then
                             chroot /mnt rc-update add lightdm default || fail "Failed to enable the login manager."
                         fi
-                        swapoff /mnt/swapfile 2>/dev/null
+                        swapofftarget
                         umount -R /mnt
                         finish
                     else
@@ -1303,9 +1514,11 @@ if [ "$lang" = "tr" ]; then
             if [ "$parted" = "y" ]; then
                 udevadm settle
                     if [ "$(lsblk -dno TYPE /dev/"$drv" 2>/dev/null)" = disk ]; then
+                        [ "$part" = "manual" ] && menu_filesystems "$drv$pp"1 "$drv$pp"2
                         mkfs.vfat -F 32 /dev/"$drv$pp"1 || fail "EFI dosya sistemi oluşturulamadı."
                         mkfs.ext4 -L kedi /dev/"$drv$pp"2 || fail "root dosya sistemi oluşturulamadı."
                         mount /dev/"$drv$pp"2 /mnt || fail "root dosya sistemi bağlanamadı."
+                        create_filesystems
                         sleep 1
                         rm -f "$FAILFILE"
                         {
@@ -1334,6 +1547,7 @@ if [ "$lang" = "tr" ]; then
                             [ "$mounted" = y ] || gfail "Bir hata oluştu. Çıkılıyor"
                             echo "UUID=$(blkid -s UUID -o value /dev/"$drv$pp"2)  /          ext4  defaults    0 1" >> /mnt/etc/fstab
                             echo "UUID=$(blkid -s UUID -o value /dev/"$drv$pp"1)  /boot/efi  vfat  umask=0077  0 2" >> /mnt/etc/fstab
+                            write_fstab
                             chroot /mnt rm -f /etc/conf.d/agetty.tty1 >> "$LOG" 2>&1
                             chroot /mnt userdel -r kedi >> "$LOG" 2>&1
                             chroot /mnt rm -f /etc/mkinitcpio-live.conf /boot/initrd.live /usr/lib/initcpio/install/pisilive /usr/lib/initcpio/hooks/pisilive >> "$LOG" 2>&1
@@ -1428,7 +1642,7 @@ if [ "$lang" = "tr" ]; then
                     if [ -f /mnt/etc/init.d/lightdm ]; then
                         chroot /mnt rc-update add lightdm default || fail "Oturum yöneticisi etkinleştirilemedi."
                     fi
-                    swapoff /mnt/swapfile 2>/dev/null
+                    swapofftarget
                     umount -R /mnt
                     finish
             fi
@@ -1590,7 +1804,7 @@ if [ "$lang" = "tr" ]; then
                     if [ -f /mnt/etc/init.d/lightdm ]; then
                         chroot /mnt rc-update add lightdm default || fail "Oturum yöneticisi etkinleştirilemedi."
                     fi
-                    swapoff /mnt/swapfile 2>/dev/null
+                    swapofftarget
                     umount -R /mnt
                     sleep 0.5
                     finish
@@ -1794,7 +2008,7 @@ if [ "$lang" = "tr" ]; then
                         if [ -f /mnt/etc/init.d/lightdm ]; then
                             chroot /mnt rc-update add lightdm default || fail "Oturum yöneticisi etkinleştirilemedi."
                         fi
-                        swapoff /mnt/swapfile 2>/dev/null
+                        swapofftarget
                         umount -R /mnt
                         finish
                     else
@@ -1881,8 +2095,10 @@ if [ "$lang" = "tr" ]; then
                             exit 1
                         fi
                         case "$drv" in *[0-9]) pp=p ;; *) pp= ;; esac
+                        [ "$part" = "manual" ] && menu_filesystems "$drv$pp"1
                         mkfs.ext4 -L kedi /dev/"$drv$pp"1 || fail "root dosya sistemi oluşturulamadı."
                         mount /dev/"$drv$pp"1 /mnt || fail "root dosya sistemi bağlanamadı."
+                        create_filesystems
                         sleep 1
                         rm -f "$FAILFILE"
                         {
@@ -1908,6 +2124,7 @@ if [ "$lang" = "tr" ]; then
                             done
                             [ "$mounted" = y ] || gfail "Bir hata oluştu. Çıkılıyor"
                             echo "UUID=$(blkid -s UUID -o value /dev/"$drv$pp"1)  /          ext4  defaults    0 1" >> /mnt/etc/fstab
+                            write_fstab
                             chroot /mnt rm -f /etc/conf.d/agetty.tty1 >> "$LOG" 2>&1
                             chroot /mnt userdel -r kedi >> "$LOG" 2>&1
                             chroot /mnt rm -f /etc/mkinitcpio-live.conf /boot/initrd.live /usr/lib/initcpio/install/pisilive /usr/lib/initcpio/hooks/pisilive >> "$LOG" 2>&1
@@ -2001,7 +2218,7 @@ if [ "$lang" = "tr" ]; then
                     if [ -f /mnt/etc/init.d/lightdm ]; then
                         chroot /mnt rc-update add lightdm default || fail "Oturum yöneticisi etkinleştirilemedi."
                     fi
-                    swapoff /mnt/swapfile 2>/dev/null
+                    swapofftarget
                     umount -R /mnt
                     finish
             fi
@@ -2163,7 +2380,7 @@ if [ "$lang" = "tr" ]; then
                     if [ -f /mnt/etc/init.d/lightdm ]; then
                         chroot /mnt rc-update add lightdm default || fail "Oturum yöneticisi etkinleştirilemedi."
                     fi
-                    swapoff /mnt/swapfile 2>/dev/null
+                    swapofftarget
                     umount -R /mnt
                     sleep 0.5
                     finish
@@ -2329,7 +2546,7 @@ if [ "$lang" = "tr" ]; then
                         if [ -f /mnt/etc/init.d/lightdm ]; then
                             chroot /mnt rc-update add lightdm default || fail "Oturum yöneticisi etkinleştirilemedi."
                         fi
-                        swapoff /mnt/swapfile 2>/dev/null
+                        swapofftarget
                         umount -R /mnt
                         finish
                     else
