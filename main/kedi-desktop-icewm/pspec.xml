@@ -12,7 +12,7 @@
         <IsA>data</IsA>
         <Summary>Kedilinux IceWM theme</Summary>
         <Description>Default kedilinux IceWM dark theme, keybindings, app-select, icewm menu.</Description>
-        <Archive sha1sum="ddbd89f65f33c3dcc6dad596c0d235e96441690a" type="targz">https://repo.kedilinux.org/src/kedi-desktop-icewm-23.tar.gz</Archive>
+        <Archive sha1sum="436ce0e86494930f6ea64a0f0a9d1f07de11982e" type="targz">https://repo.kedilinux.org/src/kedi-desktop-icewm-24.tar.gz</Archive>
     </Source>
     <Package>
         <Name>kedi-desktop-icewm</Name>
@@ -34,6 +34,13 @@
         </AdditionalFiles>
     </Package>
     <History>
+        <Update release="25">
+            <Date>2026-12-19</Date>
+            <Version>10</Version>
+            <Comment>Background logo without text</Comment>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Update>
         <Update release="24">
             <Date>2026-12-19</Date>
             <Version>9</Version>
