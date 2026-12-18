@@ -1,0 +1,35 @@
+<?xml version="1.0" ?>
+<!DOCTYPE PISI SYSTEM "https://www.pisilinux.org/projeler/pisi/pisi-spec.dtd">
+<PISI>
+    <Source>
+        <Name>kedi-dark-theme</Name>
+        <Homepage>https://kedilinux.org</Homepage>
+        <Packager>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Packager>
+        <License>GPLv3</License>
+        <IsA>data</IsA>
+        <Summary>kedi-dark-theme is a gtk theme for Kedi Linux</Summary>
+        <Description>kedi-dark-theme installs the Kedi-dark GTK3 theme for Kedi GNU/Linux</Description>
+        <Archive sha1sum="bf1a407e92bc04ecfdd957e9cdf9db619e898b4b" type="targz">https://github.com/kedilinux/kedi-dark-theme/archive/refs/tags/v1.0.0.tar.gz</Archive>
+    </Source>
+    <Package>
+        <Name>kedi-dark-theme</Name>
+        <RuntimeDependencies>
+            <Dependency>gtk3</Dependency>
+        </RuntimeDependencies>
+        <Files>
+            <Path fileType="data">/usr/share/themes</Path>
+        </Files>
+    </Package>
+    <History>
+        <Update release="1">
+            <Date>2026-12-18</Date>
+            <Version>1.0.0</Version>
+            <Comment>First release, for Kedi Linux</Comment>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Update>
+    </History>
+</PISI>
