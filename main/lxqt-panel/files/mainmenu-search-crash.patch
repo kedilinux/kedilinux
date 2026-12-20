@@ -1,0 +1,46 @@
+Main menu search: load missing icons in initStyleOption() instead of writing them into the model
+from sizeHint(). Changing the model there made QListView lay out again inside its own layout,
+which crashed lxqt-panel in QListView::paintEvent while typing in the search box.
+
+--- a/plugin-mainmenu/actionview.cpp
++++ b/plugin-mainmenu/actionview.cpp
+@@ -105,20 +105,31 @@
+ 
+         QSize sizeHint(const QStyleOptionViewItem& option, const QModelIndex& index) const override
+         {
+-            QIcon icon = index.data(Qt::DecorationRole).value<QIcon>();
+-            //the XdgCachedMenuAction/XdgAction does load the icon upon showing its menu
+-            if (icon.isNull())
++            QSize s = QStyledItemDelegate::sizeHint(option, index);
++            s.setWidth(std::min(mMaxItemWidth, s.width()));
++            return s;
++        }
++
++    protected:
++        void initStyleOption(QStyleOptionViewItem * option, const QModelIndex& index) const override
++        {
++            QStyledItemDelegate::initStyleOption(option, index);
++            //the XdgCachedMenuAction/XdgAction does load the icon upon showing its menu.
++            //Load it here if needed, but don't write it into the model: this is called
++            //while the view lays out and paints its items, and changing the model then
++            //makes QListView lay out again in the middle of its own layout.
++            if (option->icon.isNull())
+             {
+                 XdgAction * action = qobject_cast<XdgAction *>(qvariant_cast<QAction *>(index.data(ActionView::ActionRole)));
+                 if (action != nullptr)
+                 {
+-                  action->updateIcon();
+-                  const_cast<QAbstractItemModel *>(index.model())->setData(index, action->icon(), Qt::DecorationRole);
++                    if (action->icon().isNull())
++                        action->updateIcon();
++                    option->icon = action->icon();
++                    if (!option->icon.isNull())
++                        option->features |= QStyleOptionViewItem::HasDecoration;
+                 }
+             }
+-            QSize s = QStyledItemDelegate::sizeHint(option, index);
+-            s.setWidth(std::min(mMaxItemWidth, s.width()));
+-            return s;
+         }
+     private:
+         int mMaxItemWidth = 300;
