@@ -20,10 +20,6 @@ which crashed lxqt-panel in QListView::paintEvent while typing in the search box
 +        void initStyleOption(QStyleOptionViewItem * option, const QModelIndex& index) const override
 +        {
 +            QStyledItemDelegate::initStyleOption(option, index);
-+            //the XdgCachedMenuAction/XdgAction does load the icon upon showing its menu.
-+            //Load it here if needed, but don't write it into the model: this is called
-+            //while the view lays out and paints its items, and changing the model then
-+            //makes QListView lay out again in the middle of its own layout.
 +            if (option->icon.isNull())
              {
                  XdgAction * action = qobject_cast<XdgAction *>(qvariant_cast<QAction *>(index.data(ActionView::ActionRole)));
