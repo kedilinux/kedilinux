@@ -47,3 +47,12 @@ fi
     sleep 3
     command -v xrefresh >/dev/null 2>&1 && xrefresh
 ) &
+# Start pcmanfm --desktop
+if command -v pcmanfm >/dev/null 2>&1; then
+    pconf="${XDG_CONFIG_HOME:-$HOME/.config}/pcmanfm/default/pcmanfm.conf"
+    if [ ! -f "$pconf" ]; then
+        mkdir -p "${pconf%/*}"
+        printf '[desktop]\nwallpaper_mode=crop\nwallpaper=/usr/share/backgrounds/kedi/kedi-istanbul-1920x1080.jpg\ndesktop_bg=#1e1e1e\nshow_wm_menu=1\n' > "$pconf"
+    fi
+    pcmanfm --desktop &
+fi
