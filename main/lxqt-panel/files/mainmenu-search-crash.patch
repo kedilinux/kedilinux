@@ -4,7 +4,7 @@ which crashed lxqt-panel in QListView::paintEvent while typing in the search box
 
 --- a/plugin-mainmenu/actionview.cpp
 +++ b/plugin-mainmenu/actionview.cpp
-@@ -105,20 +105,31 @@
+@@ -105,20 +105,27 @@
  
          QSize sizeHint(const QStyleOptionViewItem& option, const QModelIndex& index) const override
          {
