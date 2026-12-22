@@ -1,0 +1,96 @@
+<?xml version="1.0" ?>
+<!DOCTYPE PISI SYSTEM "https://pisilinux.org/projeler/pisi/pisi-spec.dtd">
+<PISI>
+    <Source>
+        <Name>icewm</Name>
+        <Homepage>https://ice-wm.org/</Homepage>
+        <Packager>
+            <Name>Erkan IŞIK</Name>
+            <Email>erkanisik@pisilinux.org</Email>
+        </Packager>
+        <License>LGPLv2</License>
+        <Summary>Window Manager designed for speed, usability, and consistency</Summary>
+        <Description>Window Manager designed for speed, usability, and consistency</Description>
+        <Archive sha1sum="eea94e9349366349f2f94e8c26df1df7aed6bda3" type="targz">
+            https://github.com/ice-wm/icewm/archive/refs/tags/4.2.0.tar.gz
+        </Archive>
+        <BuildDependencies>
+            <Dependency>cmake</Dependency>
+            <Dependency>ninja</Dependency>
+            <Dependency>asciidoc</Dependency>
+            <Dependency>fontconfig-devel</Dependency>
+            <Dependency>libXrender-devel</Dependency>
+            <Dependency>libXcomposite-devel</Dependency>
+            <Dependency>libXcursor-devel</Dependency>
+            <Dependency>libXdamage-devel</Dependency>
+            <Dependency>libXext-devel</Dependency>
+            <Dependency>imlib2-devel</Dependency>
+            <Dependency>libXpm-devel</Dependency>
+            <Dependency>libSM-devel</Dependency>
+            <Dependency>libICE-devel</Dependency>
+            <Dependency>libXrandr-devel</Dependency>
+            <Dependency>libXinerama-devel</Dependency>
+            <Dependency>libXft-devel</Dependency>
+            <Dependency>libsndfile-devel</Dependency>
+            <Dependency>alsa-lib-devel</Dependency>
+            <Dependency>fribidi-devel</Dependency>
+            <Dependency>librsvg-devel</Dependency>
+            <Dependency>xorg-app-devel</Dependency>
+        </BuildDependencies>
+    </Source>
+
+    <Package>
+        <Name>icewm</Name>
+        <RuntimeDependencies>
+            <Dependency>alsa-lib</Dependency>
+            <Dependency>imlib2</Dependency>
+            <Dependency>librsvg</Dependency>
+            <Dependency>libsndfile</Dependency>
+            <Dependency>libXcomposite</Dependency>
+            <Dependency>libXcursor</Dependency>
+            <Dependency>libXdamage</Dependency>
+            <Dependency>libXinerama</Dependency>
+            <Dependency>libXpm</Dependency>
+            <Dependency>libXrandr</Dependency>
+            <Dependency>libSM</Dependency>
+            <Dependency>libICE</Dependency>
+            <Dependency>fribidi</Dependency>
+            <Dependency>libXft</Dependency>
+        </RuntimeDependencies>
+        <Files>
+            <Path fileType="config">/etc</Path>
+            <Path fileType="executable">/usr/bin</Path>
+            <Path fileType="data">/usr/share</Path>
+        </Files>
+    </Package>
+
+<!--
+    <Package>
+        <Name>icewm-devel</Name>
+        <Summary>Development files for icewm</Summary>
+        <RuntimeDependencies>
+            <Dependency release="current">icewm</Dependency>
+        </RuntimeDependencies>
+        <Files>
+            <Path fileType="header">/usr/include</Path>
+        </Files>
+    </Package>
+-->
+
+    <History>
+        <Update release="2">
+            <Date>2026-12-09</Date>
+            <Version>4.2.0</Version>
+            <Comment>Version bump.</Comment>
+            <Name>Emir Bayram</Name>
+            <Email>rimru01@proton.me</Email>
+        </Update>
+        <Update release="1">
+            <Date>2025-07-29</Date>
+            <Version>3.8.1</Version>
+            <Comment>First release.</Comment>
+            <Name>Erkan IŞIK</Name>
+            <Email>erkanisik@pisilinux.org</Email>
+        </Update>
+    </History>
+</PISI>
