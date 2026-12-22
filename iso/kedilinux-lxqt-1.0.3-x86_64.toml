@@ -36,7 +36,7 @@ packages = [
     "iwd", "iwd-openrc", "dhcpcd-openrc", "lightdm", "lightdm-gtk-greeter", "lightdm-openrc",
     "kedilinux-lightdm-theme", "kedilinux-grub-theme", "lxqt-sudo", "lxqt-about", "lxqt-admin",
     "qps", "qlipper", "icon-theme-hicolor", "iwd-applet", "alsa-utils", "screengrab",
-    "iproute2", "chrony", "chrony-openrc", "light-locker",
+    "iproute2", "chrony", "chrony-openrc", "light-locker", "amd-ucode", "intel-ucode",
     "glibc-locales-aa", "glibc-locales-af", "glibc-locales-am", "glibc-locales-an",
     "glibc-locales-ar", "glibc-locales-as", "glibc-locales-ast", "glibc-locales-az",
     "glibc-locales-be", "glibc-locales-bem", "glibc-locales-ber", "glibc-locales-bg",
