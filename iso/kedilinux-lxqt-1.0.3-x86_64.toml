@@ -123,6 +123,7 @@ for s in killprocs mount-ro savecache; do
     rc-update add "$s" shutdown
 done
 sed -i 's/^greeter-session=.*/greeter-session=lightdm-gtk-greeter/' /etc/lightdm/lightdm.conf
+echo needs_root_rights=yes > /etc/X11/Xwrapper.config
 gtk-update-icon-cache -f /usr/share/icons/hicolor
 update-mime-database /usr/share/mime
 # Firefox: drop the Pisi Linux bookmarks (the last three sections of Pisi's distribution.ini).
