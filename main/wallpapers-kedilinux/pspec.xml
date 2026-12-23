@@ -1,0 +1,32 @@
+<?xml version="1.0" ?>
+<!DOCTYPE PISI SYSTEM "https://www.pisilinux.org/projeler/pisi/pisi-spec.dtd">
+<PISI>
+    <Source>
+        <Name>wallpapers-kedilinux</Name>
+        <Homepage>https://github.com/kedilinux/wallpapers-kedilinux</Homepage>
+        <Packager>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Packager>
+        <License>Unsplash</License>
+        <IsA>data</IsA>
+        <Summary>Wallpapers for Kedi Linux</Summary>
+        <Description>Wallpapers for Kedi GNU/Linux. Most of these are from Unsplash to avoid copyright issues.</Description>
+        <Archive sha1sum="8f84ff4cd356bb8190a1df1cd015c9f28105c7c1" type="targz">https://github.com/kedilinux/wallpapers-kedilinux/archive/refs/tags/1.0.tar.gz</Archive>
+    </Source>
+    <Package>
+        <Name>wallpapers-kedilinux</Name>
+        <Files>
+            <Path fileType="data">/usr/share/backgrounds/kedi</Path>
+        </Files>
+    </Package>
+    <History>
+        <Update release="1">
+            <Date>2026-12-23</Date>
+            <Version>1.0</Version>
+            <Comment>First release</Comment>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Update>
+    </History>
+</PISI>
