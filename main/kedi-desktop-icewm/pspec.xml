@@ -22,6 +22,7 @@
                 <Dependency>papirus-icon-theme</Dependency>
                 <Dependency>kedi-dark-theme</Dependency>
                 <Dependency>pcmanfm</Dependency>
+                <Dependency>wallpapers-kedilinux</Dependency>
         </RuntimeDependencies>
         <Files>
                 <Path fileType="config">/etc/icewm</Path>
@@ -35,6 +36,13 @@
         </AdditionalFiles>
     </Package>
     <History>
+        <Update release="29">
+            <Date>2026-12-23</Date>
+            <Version>13</Version>
+            <Comment>Add wallpapers dep.</Comment>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Update>
         <Update release="28">
             <Date>2026-12-23</Date>
             <Version>13</Version>
