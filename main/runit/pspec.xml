@@ -1,0 +1,40 @@
+<?xml version="1.0" ?>
+<!DOCTYPE PISI SYSTEM "https://www.pisilinux.org/projeler/pisi/pisi-spec.dtd">
+<PISI>
+    <Source>
+        <Name>runit</Name>
+        <Homepage>https://smarden.org/runit/</Homepage>
+        <Packager>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Packager>
+        <License>BSD-3-Clause</License>
+        <IsA>app:console</IsA>
+        <Summary>Service supervision suite and init scheme</Summary>
+        <Description>runit supervises services and can act as init. Not officially supported as an init system on Kedi GNU/Linux.</Description>
+        <Archive sha1sum="5d79dfcb1a5948b90857f6ef5b11a91d79819a05" type="targz">https://smarden.org/runit/runit-2.3.1.tar.gz</Archive>
+        <BuildDependencies>
+            <Dependency>glibc-devel</Dependency>
+        </BuildDependencies>
+    </Source>
+
+    <Package>
+        <Name>runit</Name>
+        <Files>
+            <Path fileType="executable">/sbin</Path>
+            <Path fileType="executable">/usr/bin</Path>
+            <Path fileType="man">/usr/share/man</Path>
+            <Path fileType="doc">/usr/share/doc</Path>
+        </Files>
+    </Package>
+
+    <History>
+        <Update release="1">
+            <Date>2026-12-24</Date>
+            <Version>2.3.1</Version>
+            <Comment>First release</Comment>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Update>
+    </History>
+</PISI>
