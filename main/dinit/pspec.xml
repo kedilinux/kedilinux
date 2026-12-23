@@ -1,0 +1,43 @@
+<?xml version="1.0" ?>
+<!DOCTYPE PISI SYSTEM "https://www.pisilinux.org/projeler/pisi/pisi-spec.dtd">
+<PISI>
+    <Source>
+        <Name>dinit</Name>
+        <Homepage>https://github.com/davmac314/dinit</Homepage>
+        <Packager>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Packager>
+        <License>Apache-2.0</License>
+        <IsA>app:console</IsA>
+        <Summary>Service manager and init system</Summary>
+        <Description>Dinit supervises services and can act as init. Not officially supported as an init system on Kedi GNU/Linux.</Description>
+        <Archive sha1sum="f19568bd1ed512e602de5a2f946116971f10e3e3" type="tarxz">https://github.com/davmac314/dinit/releases/download/v0.23.0/dinit-0.23.0.tar.xz</Archive>
+        <BuildDependencies>
+            <Dependency>libcap-devel</Dependency>
+        </BuildDependencies>
+    </Source>
+
+    <Package>
+        <Name>dinit</Name>
+        <RuntimeDependencies>
+            <Dependency>libcap</Dependency>
+            <Dependency>libgcc</Dependency>
+        </RuntimeDependencies>
+        <Files>
+            <Path fileType="executable">/usr/bin</Path>
+            <Path fileType="executable">/sbin</Path>
+            <Path fileType="man">/usr/share/man</Path>
+            <Path fileType="doc">/usr/share/doc</Path>
+        </Files>
+    </Package>
+    <History>
+        <Update release="1">
+            <Date>2026-12-24</Date>
+            <Version>0.23.0</Version>
+            <Comment>First release</Comment>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Update>
+    </History>
+</PISI>
