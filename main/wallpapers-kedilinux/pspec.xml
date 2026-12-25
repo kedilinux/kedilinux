@@ -12,7 +12,7 @@
         <IsA>data</IsA>
         <Summary>Wallpapers for Kedi Linux</Summary>
         <Description>Wallpapers for Kedi GNU/Linux. Most of these are from Unsplash to avoid copyright issues.</Description>
-        <Archive sha1sum="8f84ff4cd356bb8190a1df1cd015c9f28105c7c1" type="targz">https://github.com/kedilinux/wallpapers-kedilinux/archive/refs/tags/1.0.tar.gz</Archive>
+        <Archive sha1sum="e704d048261e01fadd43bf040a171e2d14f87cc1" type="targz">https://github.com/kedilinux/wallpapers-kedilinux/archive/refs/tags/1.1.tar.gz</Archive>
     </Source>
     <Package>
         <Name>wallpapers-kedilinux</Name>
@@ -21,6 +21,13 @@
         </Files>
     </Package>
     <History>
+        <Update release="2">
+            <Date>2026-12-25</Date>
+            <Version>1.1</Version>
+            <Comment>1.1 release</Comment>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Update>
         <Update release="1">
             <Date>2026-12-23</Date>
             <Version>1.0</Version>
