@@ -15,5 +15,5 @@ def build():
     autotools.make()
 
 def install():
-    autotools.rawInstall("DESTDIR=%s" % get.installDIR())
+    autotools.rawInstall("DESTDIR=%s LDCONFIG=true" % get.installDIR())
     pisitools.dodoc("README", "AUTHORS", "COPYING")
