@@ -26,3 +26,6 @@ def install():
     pisitools.insinto("/usr/lib/code-oss", "../VSCode-linux-x64/*")
     pisitools.dosym("/usr/lib/code-oss/bin/code-oss", "/usr/bin/code-oss")
     pisitools.dodoc("LICENSE.txt", "README.md")
+    pisitools.dosym("/usr/lib/code-oss/resources/app/resources/linux/code.png", "/usr/share/pixmaps/code-oss.png")
+    pisitools.dosym("/usr/lib/code-oss/bin/code-oss", "/usr/bin/code")
+    pisitools.dosym("/usr/lib/code-oss/bin/code-oss", "/usr/bin/vscode")

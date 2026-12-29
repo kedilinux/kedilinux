@@ -26,7 +26,7 @@
         </BuildDependencies>
     </Source>
     <Package>
-        <Name>code</Name>CO
+        <Name>code</Name>
         <RuntimeDependencies>
             <Dependency>gtk3</Dependency>
             <Dependency>nss</Dependency>
@@ -63,8 +63,18 @@
             <Path fileType="data">/usr/share/zsh</Path>
             <Path fileType="doc">/usr/share/doc</Path>
         </Files>
+	<AdditionalFiles>
+	    <AdditionalFile owner="root" permission="0644" target="/usr/share/applications/code-oss.desktop">code-oss.desktop</AdditionalFile>
+	</AdditionalFiles>
     </Package>
     <History>
+        <Update release="2">
+            <Date>2026-12-29</Date>
+            <Version>1.151.1</Version>
+            <Comment>Desktop entry</Comment>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Update>
         <Update release="1">
             <Date>2026-12-29</Date>
             <Version>1.151.1</Version>

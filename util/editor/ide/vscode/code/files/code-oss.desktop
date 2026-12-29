@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=Code - OSS
+Exec=/usr/bin/code-oss %F
+Icon=code-oss
+Type=Application
+Categories=Development;IDE;
+MimeType=text/plain;inode/directory;
