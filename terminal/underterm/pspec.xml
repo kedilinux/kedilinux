@@ -46,6 +46,7 @@
         </Files>
         <AdditionalFiles>
             <AdditionalFile owner="root" permission="0644" target="/usr/share/applications/underterm-x11.desktop">underterm-x11.desktop</AdditionalFile>
+            <AdditionalFile owner="root" permission="0644" target="/etc/skel/.config/underterm/config">config</AdditionalFile>
         </AdditionalFiles>
         <RuntimeDependencies>
             <Dependency>zlib</Dependency>
@@ -67,6 +68,13 @@
         </RuntimeDependencies>
     </Package>
     <History>
+        <Update release="6">
+            <Date>2026-12-29</Date>
+            <Version>1.9.0</Version>
+            <Comment>Rebuild with config</Comment>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Update>
         <Update release="5">
             <Date>2026-12-28</Date>
             <Version>1.9.0</Version>
