@@ -17,6 +17,12 @@
             <Dependency>openssl-devel</Dependency>
             <Dependency>zlib-devel</Dependency>
             <Dependency>libidn2-devel</Dependency>
+            <Dependency>libnghttp2-devel</Dependency>
+            <Dependency>libpsl-devel</Dependency>
+            <Dependency>brotli-devel</Dependency>
+            <Dependency>xz-devel</Dependency>
+            <Dependency>libpcre2-devel</Dependency>
+            <Dependency>zstd-devel</Dependency>
         </BuildDependencies>
     </Source>
 
@@ -26,6 +32,12 @@
             <Dependency>zlib</Dependency>
             <Dependency>openssl</Dependency>
             <Dependency>libidn2</Dependency>
+            <Dependency>libnghttp2</Dependency>
+            <Dependency>libpsl</Dependency>
+            <Dependency>brotli</Dependency>
+            <Dependency>xz</Dependency>
+            <Dependency>libpcre2</Dependency>
+            <Dependency>zstd</Dependency>
         </RuntimeDependencies>
         <Files>
             <Path fileType="config">/etc</Path>
