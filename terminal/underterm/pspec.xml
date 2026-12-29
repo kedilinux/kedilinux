@@ -43,6 +43,7 @@
             <Path fileType="data">/usr/share</Path>
             <Path fileType="man">/usr/share/man</Path>
             <Path fileType="doc">/usr/share/doc</Path>
+	    <Path fileType="config">/etc/skel</Path>
         </Files>
         <AdditionalFiles>
             <AdditionalFile owner="root" permission="0644" target="/usr/share/applications/underterm-x11.desktop">underterm-x11.desktop</AdditionalFile>
