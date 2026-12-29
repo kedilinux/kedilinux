@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=VSCodium
+Exec=/usr/bin/codium %F
+Icon=vscodium
+Type=Application
+Categories=Development;IDE;
+MimeType=text/plain;inode/directory;

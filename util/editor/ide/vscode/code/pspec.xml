@@ -1,0 +1,76 @@
+<?xml version="1.0" ?>
+<!DOCTYPE PISI SYSTEM "https://pisilinux.org/projeler/pisi/pisi-spec.dtd">
+<PISI>
+    <Source>
+        <Name>code</Name>
+        <Homepage>https://github.com/microsoft/vscode</Homepage>
+        <Packager>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Packager>
+        <License>MIT</License>
+        <PartOf>util.editor.ide.vscode</PartOf>
+        <IsA>app:gui</IsA>
+        <Summary>Visual Studio Code</Summary>
+        <Description>Visual Studio Code combines the simplicity of a code editor with what developers need for their core edit-build-debug cycle. It provides comprehensive code editing, navigation, and understanding support along with lightweight debugging, a rich extensibility model, and lightweight integration with existing tools.</Description>
+        <Archive sha1sum="a9f0c87acac6ad29762671a147c34f268db10a99" type="targz">https://github.com/microsoft/vscode/archive/refs/tags/1.151.1.tar.gz</Archive>
+        <BuildDependencies>
+            <Dependency>nodejs</Dependency>
+            <Dependency>python3</Dependency>
+            <Dependency>git</Dependency>
+            <Dependency>libX11-devel</Dependency>
+            <Dependency>libxkbfile-devel</Dependency>
+            <Dependency>libsecret-devel</Dependency>
+            <Dependency>mit-kerberos-devel</Dependency>
+            <Dependency>e2fsprogs-devel</Dependency>
+        </BuildDependencies>
+    </Source>
+    <Package>
+        <Name>code</Name>CO
+        <RuntimeDependencies>
+            <Dependency>gtk3</Dependency>
+            <Dependency>nss</Dependency>
+            <Dependency>nspr</Dependency>
+            <Dependency>alsa-lib</Dependency>
+            <Dependency>cups</Dependency>
+            <Dependency>at-spi2-core</Dependency>
+            <Dependency>mesa</Dependency>
+            <Dependency>libdrm</Dependency>
+            <Dependency>libX11</Dependency>
+            <Dependency>libXcomposite</Dependency>
+            <Dependency>libXdamage</Dependency>
+            <Dependency>libXrandr</Dependency>
+            <Dependency>libXfixes</Dependency>
+            <Dependency>libXext</Dependency>
+            <Dependency>libxkbcommon</Dependency>
+            <Dependency>libxkbfile</Dependency>
+            <Dependency>pango</Dependency>
+            <Dependency>cairo</Dependency>
+            <Dependency>dbus</Dependency>
+            <Dependency>expat</Dependency>
+            <Dependency>libsecret</Dependency>
+            <Dependency>mit-kerberos</Dependency>
+            <Dependency>libnotify</Dependency>
+            <Dependency>xdg-utils</Dependency>
+        </RuntimeDependencies>
+        <Files>
+            <Path fileType="executable">/usr/bin</Path>
+            <Path fileType="library">/usr/lib/code-oss</Path>
+            <Path fileType="data">/usr/share/applications</Path>
+            <Path fileType="data">/usr/share/pixmaps</Path>
+            <Path fileType="data">/usr/share/metainfo</Path>
+            <Path fileType="data">/usr/share/bash-completion</Path>
+            <Path fileType="data">/usr/share/zsh</Path>
+            <Path fileType="doc">/usr/share/doc</Path>
+        </Files>
+    </Package>
+    <History>
+        <Update release="1">
+            <Date>2026-12-29</Date>
+            <Version>1.151.1</Version>
+            <Comment>First release</Comment>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Update>
+    </History>
+</PISI>
