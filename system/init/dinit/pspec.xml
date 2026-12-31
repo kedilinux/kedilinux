@@ -12,7 +12,7 @@
         <IsA>app:console</IsA>
         <Summary>Service manager and init system</Summary>
         <Description>Dinit supervises services and can act as init. Not officially supported as an init system on Kedi GNU/Linux.</Description>
-        <Archive sha1sum="f19568bd1ed512e602de5a2f946116971f10e3e3" type="tarxz">https://github.com/davmac314/dinit/releases/download/v0.23.0/dinit-0.23.0.tar.xz</Archive>
+        <Archive sha1sum="3c07afb0e9143581a4bb7a567eb9d8d902fad821" type="tarxz">https://github.com/davmac314/dinit/releases/download/v0.23.1/dinit-0.23.1.tar.xz</Archive>
         <BuildDependencies>
             <Dependency>libcap-devel</Dependency>
         </BuildDependencies>
@@ -32,6 +32,13 @@
         </Files>
     </Package>
     <History>
+        <Update release="2">
+            <Date>2026-12-31</Date>
+            <Version>0.23.1</Version>
+            <Comment>Version bump.</Comment>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Update>
         <Update release="1">
             <Date>2026-12-24</Date>
             <Version>0.23.0</Version>
