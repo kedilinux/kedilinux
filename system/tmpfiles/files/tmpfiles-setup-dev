@@ -15,6 +15,6 @@ depend()
 start()
 {
 	ebegin "${description}"
-	sd-tmpfiles --prefix=/dev --create --boot
+	tmpfiles --prefix=/dev --create --boot
 	eend $?
 }

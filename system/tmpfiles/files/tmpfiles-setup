@@ -13,6 +13,6 @@ depend()
 start()
 {
 	ebegin "${description}"
-	sd-tmpfiles --create --remove --boot --exclude-prefix=/dev
+	tmpfiles --create --remove --boot --exclude-prefix=/dev
 	eend $?
 }
