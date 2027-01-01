@@ -12,7 +12,7 @@
         <IsA>app:console</IsA>
         <Summary>TUI installer for Kedi GNU/Linux</Summary>
         <Description>TUI Void Linux-style installation script for Kedi GNU/Linux IceWM</Description>
-        <Archive sha1sum="ab981a934b5167e4f081777e479c9fa7a6202ce8" type="targz">https://github.com/kedilinux/kedi-installer-tui/archive/refs/tags/1.1.tar.gz</Archive>
+        <Archive sha1sum="ab981a934b5167e4f081777e479c9fa7a6202ce8" type="targz">https://github.com/kedilinux/kedi-installer-tui/archive/refs/tags/1.2.tar.gz</Archive>
     </Source>
     <Package>
         <Name>kedi-installer-tui</Name>
