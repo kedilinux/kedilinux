@@ -1,5 +1,5 @@
 #!/sbin/openrc-run
-# Copyright 2026 Lemi Sander
+# Copyright 2026 Kedi GNU/Linux authors
 # Licensed under the GNU General Public License, version 2.
 
 description="S.M.A.R.T. disk monitoring daemon"
