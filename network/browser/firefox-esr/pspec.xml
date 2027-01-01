@@ -557,7 +557,7 @@
     </Package>
 
     <History>
-        <Update release="196">
+        <Update release="1">
             <Date>2027-01-01</Date>
             <Version>153.9.0</Version>
             <Comment>First release for Kedi GNU/Linux</Comment>
