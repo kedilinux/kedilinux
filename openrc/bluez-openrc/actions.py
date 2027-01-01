@@ -10,4 +10,4 @@ def build():
     pass
 
 def install():
-    pass
+    pisitools.doexe("bluetoothd", "/etc/init.d")

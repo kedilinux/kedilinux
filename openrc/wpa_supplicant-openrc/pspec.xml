@@ -13,7 +13,7 @@
         <Icon>system-run</Icon>
         <Summary>OpenRC Init script for wpa_supplicant</Summary>
         <Description>wpa_supplicant-openrc enables OpenRC to run wpa_supplicant at system boot, and supervise it during the session</Description>
-        <Archive sha1sum="4cc77b90af91e615a64ae04893fdffa7939db84c" type="binary">https://raw.githubusercontent.com/kedilinux/kedilinux/7458d3b02bdb5a42a4820b7dd961fedd579cf497/LICENSE</Archive>
+        <Archive sha1sum="5567dff13126a9aedc45c095e76597daeff2ac6f" type="binary">https://raw.githubusercontent.com/kedilinux/openrc-initd/4edcc4be15cc0397f38339974f951580c10e99ff/init.d/wpa_supplicant</Archive>
     </Source>
     <Package>
         <Name>wpa_supplicant-openrc</Name>
@@ -24,11 +24,15 @@
         <Files>
             <Path fileType="config">/etc/init.d</Path>
         </Files>
-        <AdditionalFiles>
-            <AdditionalFile owner="root" permission="0755" target="/etc/init.d/wpa_supplicant">wpa_supplicant</AdditionalFile>
-        </AdditionalFiles>
     </Package>
     <History>
+        <Update release="4">
+            <Date>2027-01-01</Date>
+            <Version>2.11</Version>
+            <Comment>Rebuild</Comment>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Update>
         <Update release="3">
             <Date>2026-12-27</Date>
             <Version>2.11</Version>

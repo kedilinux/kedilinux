@@ -13,4 +13,4 @@ def build():
     pass
 
 def install():
-    pass
+    pisitools.doexe("rsyslog", "/etc/init.d")

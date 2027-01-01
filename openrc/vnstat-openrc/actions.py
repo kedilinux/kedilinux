@@ -10,4 +10,5 @@ def build():
     pass
 
 def install():
-    pass
+    pisitools.doexe("vnstatd.initd", "/etc/init.d")
+    pisitools.rename("/etc/init.d/vnstatd.initd", "vnstatd")

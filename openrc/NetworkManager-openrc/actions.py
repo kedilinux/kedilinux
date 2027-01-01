@@ -13,4 +13,4 @@ def build():
     pass
 
 def install():
-    pass
+    pisitools.doexe("NetworkManager", "/etc/init.d")

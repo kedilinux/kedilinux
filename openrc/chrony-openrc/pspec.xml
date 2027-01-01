@@ -12,7 +12,7 @@
         <IsA>service</IsA>
         <Summary>Kedi Linux init.d script for OpenRC for chrony</Summary>
         <Description>Init.d script required to launch the chrony Network Time Protocol for OpenRC</Description>
-        <Archive sha1sum="4cc77b90af91e615a64ae04893fdffa7939db84c" type="binary">https://raw.githubusercontent.com/kedilinux/kedilinux/7458d3b02bdb5a42a4820b7dd961fedd579cf497/LICENSE</Archive>
+        <Archive sha1sum="fd2db28829473f577ad59e031ccb5a1f351c8b99" type="binary">https://raw.githubusercontent.com/kedilinux/openrc-initd/4edcc4be15cc0397f38339974f951580c10e99ff/init.d/chrony.initd</Archive>
     </Source>
     <Package>
         <Name>chrony-openrc</Name>
@@ -26,10 +26,16 @@
         </Files>
         <AdditionalFiles>
             <AdditionalFile owner="root" permission="0644" target="/etc/conf.d/chrony">chrony</AdditionalFile>
-            <AdditionalFile owner="root" permission="0755" target="/etc/init.d/chrony">chrony.initd</AdditionalFile>
         </AdditionalFiles>
     </Package>
     <History>
+        <Update release="3">
+            <Date>2027-01-01</Date>
+            <Version>4.9</Version>
+            <Comment>Rebuild</Comment>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Update>
         <Update release="2">
             <Date>2026-12-27</Date>
             <Version>4.9</Version>

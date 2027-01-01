@@ -14,4 +14,4 @@ def build():
     pass
 
 def install():
-    pass
+    pisitools.doexe("spice-vdagent", "/etc/init.d")

@@ -13,7 +13,7 @@
         <Icon>system-run</Icon>
         <Summary>OpenRC Init script for the CUPS printing daemon</Summary>
         <Description>cupsd-openrc starts cupsd at system boot</Description>
-        <Archive sha1sum="4cc77b90af91e615a64ae04893fdffa7939db84c" type="binary">https://raw.githubusercontent.com/kedilinux/kedilinux/7458d3b02bdb5a42a4820b7dd961fedd579cf497/LICENSE</Archive>
+        <Archive sha1sum="d7c3bd4a0784041d80fb0260a2f207342c72aadb" type="binary">https://raw.githubusercontent.com/kedilinux/openrc-initd/4edcc4be15cc0397f38339974f951580c10e99ff/init.d/cupsd</Archive>
     </Source>
     <Package>
         <Name>cups-openrc</Name>
@@ -24,11 +24,15 @@
         <Files>
             <Path fileType="config">/etc/init.d</Path>
         </Files>
-        <AdditionalFiles>
-            <AdditionalFile owner="root" permission="0755" target="/etc/init.d/cupsd">cupsd</AdditionalFile>
-        </AdditionalFiles>
     </Package>
     <History>
+        <Update release="4">
+            <Date>2027-01-01</Date>
+            <Version>2.4.19</Version>
+            <Comment>Rebuild</Comment>
+            <Name>Lemi Sander</Name>
+            <Email>kedilinux@tuta.com</Email>
+        </Update>
         <Update release="3">
             <Date>2026-12-27</Date>
             <Version>2.4.19</Version>

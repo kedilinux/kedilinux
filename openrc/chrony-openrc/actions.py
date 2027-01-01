@@ -10,4 +10,5 @@ def build():
     pass
 
 def install():
-    pass
+    pisitools.doexe("chrony.initd", "/etc/init.d")
+    pisitools.rename("/etc/init.d/chrony.initd", "chrony")
