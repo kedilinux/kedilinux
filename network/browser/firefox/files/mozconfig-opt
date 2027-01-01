@@ -1,0 +1,73 @@
+. $topsrcdir/browser/config/mozconfig
+mk_add_options MOZ_PARALLEL_BUILD=##JOBS##
+
+ac_add_options --prefix=/usr
+ac_add_options --enable-release
+#ac_add_options --enable-linker=gold
+ac_add_options --enable-hardening
+ac_add_options --enable-optimize
+ac_add_options --enable-linker=lld
+ac_add_options --disable-bootstrap
+ac_add_options --disable-elf-hack
+ac_add_options --without-wasm-sandboxed-libraries
+#ac_add_options --with-wasi-sysroot=/usr/share/wasi-sysroot
+
+export MOZ_NOSPAM=1
+export MOZBUILD_STATE_PATH="%%PWD%%/mozbuild"
+
+export CC=clang
+export CXX=clang++
+export AR=llvm-ar
+export NM=llvm-nm
+export RANLIB=llvm-ranlib
+export LDFLAGS+=" -fuse-ld=lld"
+
+# Branding
+ac_add_options --enable-official-branding
+ac_add_options --enable-update-channel=release
+ac_add_options --with-unsigned-addon-scopes=app,system
+ac_add_options --allow-addon-sideload
+export MOZILLA_OFFICIAL=1
+
+# System libraries
+ac_add_options --with-system-nspr
+ac_add_options --with-system-nss
+#ac_add_options --with-system-icu
+ac_add_options --with-system-jpeg
+ac_add_options --with-system-zlib
+#ac_add_options --with-system-bz2
+#ac_add_options --with-system-libevent
+#ac_add_options --with-system-libvpx
+#ac_add_options --enable-system-hunspell
+ac_add_options --enable-system-ffi
+#ac_add_options --enable-system-pixman
+#ac_add_options --enable-system-sqlite
+#ac_add_options --enable-gstreamer=1.0
+#ac_add_options --disable-elf-hack
+
+# Features
+#ac_add_options --enable-application=browser
+#ac_add_options --enable-alsa
+#ac_add_options --enable-jack
+#ac_add_options --enable-startup-notification
+ac_add_options --disable-updater
+ac_add_options --disable-crashreporter
+#ac_add_options --disable-stylo
+#ac_add_options --disable-gconf
+ac_add_options --disable-tests
+
+# New MP4, etc
+ac_add_options --enable-rust-simd
+
+ac_add_options --enable-lto=cross
+ac_add_options --enable-profile-use=cross
+ac_add_options --with-pgo-profile-path=%%PWD%%/merged.profdata
+ac_add_options --with-pgo-jarlog=%%PWD%%/jarlog
+
+
+
+ac_add_options --with-google-location-service-api-keyfile="%%PWD%%/%%FILE%%"
+ac_add_options --with-google-safebrowsing-api-keyfile="%%PWD%%/%%FILE%%"
+#ac_add_options --enable-safe-browsing
+
+mk_add_options MOZ_OBJDIR=@TOPSRCDIR@/objdir
